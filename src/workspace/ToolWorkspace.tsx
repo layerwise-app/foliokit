@@ -11,6 +11,7 @@ import type { ToolInfo } from '~/tools/catalog';
 import type { GridCapabilities } from './PageGrid';
 import { PrivacyStrip } from './PrivacyStrip';
 import { ShortcutsDialog, useModKey } from './ShortcutsDialog';
+import { useTouchLayout } from './touch';
 import { createWorkspace, targetIds, uid, useWorkspaceState, type SourceFile, type Workspace } from './store';
 import { releaseDoc, usePageImage } from './thumbs';
 import { downloadFile, formatBytes, useJob, type Job, type JobResult, type JobRunner } from './use-job';
@@ -39,6 +40,9 @@ function isTyping(target: EventTarget | null) {
 export function ToolWorkspace({ tool, useTool }: { tool: ToolInfo; useTool: ToolHook }) {
   const ws = useMemo(() => createWorkspace(), []);
   const modKey = useModKey();
+  const touch = useTouchLayout();
+  const canvasRef = useRef<HTMLDivElement>(null);
+  const scrollerRef = useRef<HTMLDivElement>(null);
   const job = useJob();
   const files = useWorkspaceState(ws, (s) => s.files);
   const pages = useWorkspaceState(ws, (s) => s.pages);
@@ -53,6 +57,21 @@ export function ToolWorkspace({ tool, useTool }: { tool: ToolInfo; useTool: Tool
   const readyCount = files.filter((f) => f.status === 'ready').length;
   const ready = readyCount > 0 && pages.length > 0;
   const result = job.state.status === 'done' ? job.state.result : null;
+  const showPanel = ready || !!result;
+  const pageWord = (n: number) => (tool.accept === 'images' ? (n === 1 ? 'image' : 'images') : n === 1 ? 'page' : 'pages');
+
+  // When a result arrives, bring it into view (on phones it sits above the
+  // options) and move focus to its heading for screen readers.
+  useEffect(() => {
+    if (!result) return;
+    scrollerRef.current?.scrollTo({ top: 0 });
+    const top = canvasRef.current?.getBoundingClientRect().top ?? 0;
+    if (top < 0 || top > window.innerHeight * 0.5) {
+      const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      canvasRef.current?.scrollIntoView({ block: 'start', behavior: smooth ? 'smooth' : 'auto' });
+    }
+    document.getElementById('result-heading')?.focus({ preventScroll: true });
+  }, [result]);
 
   // Start the workers now, so opening a file loads nothing new.
   useEffect(() => {
@@ -192,6 +211,54 @@ export function ToolWorkspace({ tool, useTool }: { tool: ToolInfo; useTool: Tool
   const pending = files.filter((f) => f.status !== 'ready');
   const running = job.state.status === 'running' ? job.state : null;
 
+  const shortcut = touch ? null : <kbd className='kbd ml-1 border-ink/20 bg-transparent'>{modKey} S</kbd>;
+  const note = !ready ? 'Open a file to start.' : (view.action.disabledReason ?? view.footnote ?? 'Runs on this device. Nothing is uploaded.');
+  const actionArea = (compact: boolean) => (
+    <>
+      {compact ? (
+        <p className='num mb-2 flex items-baseline justify-between gap-3 text-[12px] text-ink-soft'>
+          <span className='shrink-0'>
+            {readyCount} {readyCount === 1 ? 'file' : 'files'} · {pages.length} {pageWord(pages.length)}
+          </span>
+          {result ? <span className='min-w-0 truncate text-ink'>Done · {result.files[0]?.name}</span> : null}
+        </p>
+      ) : null}
+      {job.state.status === 'error' ? (
+        <p role='alert' className={cn('rounded-[5px] bg-[#b3260f]/[0.07] px-3 py-2 text-[13px] leading-5 text-[#8f1d0b]', compact ? 'mb-2' : 'mb-3')}>
+          {job.state.message}
+        </p>
+      ) : null}
+      {job.state.status === 'cancelled' ? (
+        <p role='status' className={cn('text-[13px] text-ink-soft', compact ? 'mb-2' : 'mb-3')}>
+          Cancelled. Nothing was changed.
+        </p>
+      ) : null}
+      {result ? (
+        <div className='flex gap-2'>
+          <Button variant='primary' size='lg' className='flex-1' onClick={() => result.files.forEach(downloadFile)}>
+            Download
+            {shortcut}
+          </Button>
+          <Button variant='outline' size='lg' onClick={() => job.reset()}>
+            Edit
+          </Button>
+        </div>
+      ) : (
+        <>
+          <Button variant='primary' size='lg' className='w-full' disabled={!ready || !!view.action.disabledReason || !!running} onClick={runAction}>
+            {running ? `${running.label}…` : view.action.label}
+            {!running ? shortcut : null}
+          </Button>
+          {compact ? (
+            view.action.disabledReason || view.footnote ? <p className='mt-1.5 text-[12px] leading-4 text-ink-soft'>{view.action.disabledReason ?? view.footnote}</p> : null
+          ) : (
+            <p className='mt-2 min-h-4 text-[12px] leading-4 text-ink-soft'>{note}</p>
+          )}
+        </>
+      )}
+    </>
+  );
+
   return (
     <>
       <SiteHeader onShowShortcuts={() => setShortcuts(true)} />
@@ -212,16 +279,16 @@ export function ToolWorkspace({ tool, useTool }: { tool: ToolInfo; useTool: Tool
       <main
         id='workspace'
         aria-label={`${tool.name} workspace`}
-        className='relative grid border-b border-line lg:h-[calc(100dvh-3rem)] lg:min-h-[600px] lg:grid-cols-[minmax(0,1fr)_340px]'
+        className={cn('relative grid border-b border-line lg:h-[calc(100dvh-3rem)] lg:min-h-[600px]', showPanel && 'lg:grid-cols-[minmax(0,1fr)_340px]')}
         {...dropProps}
       >
         {/* Canvas */}
-        <div className={cn('relative flex min-w-0 flex-col lg:min-h-0', ready ? 'min-h-[50dvh]' : 'min-h-[calc(100dvh-3rem-2.5rem)]')}>
+        <div ref={canvasRef} className={cn('relative flex min-w-0 scroll-mt-12 flex-col lg:min-h-0', ready ? 'min-h-[50dvh]' : 'min-h-[calc(100dvh-3rem-2.5rem)]')}>
           {ready ? (
             <div className='flex h-12 shrink-0 items-center gap-2 border-b border-line px-3 sm:px-5'>
               <h1 className='truncate text-[14px] font-semibold tracking-[-0.02em]'>{tool.heading}</h1>
               <span className='num hidden truncate text-[12px] text-ink-soft sm:inline'>
-                · {readyCount} {readyCount === 1 ? 'file' : 'files'} · {pages.length} {pages.length === 1 ? (tool.accept === 'images' ? 'image' : 'page') : tool.accept === 'images' ? 'images' : 'pages'} · {formatBytes(totalSize)}
+                · {readyCount} {readyCount === 1 ? 'file' : 'files'} · {pages.length} {pageWord(pages.length)} · {formatBytes(totalSize)}
               </span>
               <div className='ml-auto flex items-center gap-1'>
                 {view.capabilities.reorder || view.capabilities.rotate || view.capabilities.remove ? (
@@ -264,11 +331,12 @@ export function ToolWorkspace({ tool, useTool }: { tool: ToolInfo; useTool: Tool
 
           {pending.length ? <FileStatusList ws={ws} files={pending} /> : null}
 
-          <div className='relative min-h-0 flex-1 overflow-auto'>
+          <div ref={scrollerRef} className='relative min-h-0 flex-1 overflow-auto'>
             {result ? (
               <ResultView
                 result={result}
                 tool={tool}
+                unlocked={files.filter((f) => f.password).map((f) => f.name)}
                 onBack={() => job.reset()}
                 onStartOver={startOver}
               />
@@ -295,48 +363,30 @@ export function ToolWorkspace({ tool, useTool }: { tool: ToolInfo; useTool: Tool
         </div>
 
         {/* Inspector */}
-        <aside aria-label='Options' className={cn('flex min-h-0 flex-col border-line bg-paper max-lg:border-t lg:border-l', !ready && !result && 'max-lg:hidden')}>
-          <div className='min-h-0 flex-1 overflow-auto'>{view.inspector}</div>
-          <div className='sticky bottom-0 z-10 border-t border-line bg-paper px-5 py-4 max-lg:shadow-[0_-8px_24px_-12px_rgb(17_17_16/0.25)]'>
-            {job.state.status === 'error' ? (
-              <p role='alert' className='mb-3 rounded-[5px] bg-[#b3260f]/[0.07] px-3 py-2 text-[13px] leading-5 text-[#8f1d0b]'>
-                {job.state.message}
-              </p>
-            ) : null}
-            {job.state.status === 'cancelled' ? (
-              <p role='status' className='mb-3 text-[13px] text-ink-soft'>
-                Cancelled. Nothing was changed.
-              </p>
-            ) : null}
-            {result ? (
-              <div className='flex gap-2'>
-                <Button variant='primary' size='lg' className='flex-1' onClick={() => result.files.forEach(downloadFile)}>
-                  Download
-                  <kbd className='kbd ml-1 border-ink/20 bg-transparent max-sm:hidden'>{modKey} S</kbd>
-                </Button>
-                <Button variant='outline' size='lg' onClick={() => job.reset()}>
-                  Edit
-                </Button>
-              </div>
-            ) : (
-              <>
-                <Button
-                  variant='primary'
-                  size='lg'
-                  className='w-full'
-                  disabled={!ready || !!view.action.disabledReason || !!running}
-                  onClick={runAction}
-                >
-                  {running ? `${running.label}…` : view.action.label}
-                  {!running ? <kbd className='kbd ml-1 border-ink/20 bg-transparent max-sm:hidden'>{modKey} S</kbd> : null}
-                </Button>
-                <p className='mt-2 min-h-4 text-[12px] leading-4 text-ink-soft'>
-                  {!ready ? 'Open a file to start.' : (view.action.disabledReason ?? view.footnote ?? 'Runs on this device. Nothing is uploaded.')}
+        {showPanel ? (
+          <aside aria-label='Options' className={cn('flex min-h-0 flex-col border-line bg-paper max-lg:border-t lg:border-l', result && 'max-lg:hidden')}>
+            <div className='min-h-0 flex-1 overflow-auto'>
+              {result ? (
+                <p role='note' className='border-b border-line bg-canvas/60 px-5 py-3 text-[12px] leading-[18px] text-ink-soft'>
+                  These are the options this file was made with. Select <span className='font-medium text-ink'>Edit</span> to change them and make a new one.
                 </p>
-              </>
-            )}
+              ) : null}
+              <div inert={!!result} className={cn(result && 'opacity-55')}>
+                {view.inspector}
+              </div>
+            </div>
+            <div className='sticky bottom-0 z-10 border-t border-line bg-paper px-5 py-4 max-lg:hidden'>
+              {actionArea(false)}
+            </div>
+          </aside>
+        ) : null}
+
+        {/* Phones and narrow windows: the main button stays in reach. */}
+        {showPanel ? (
+          <div data-phone-bar className='sticky bottom-0 z-30 border-t border-line bg-paper px-4 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-8px_24px_-12px_rgb(17_17_16/0.25)] lg:hidden'>
+            {actionArea(true)}
           </div>
-        </aside>
+        ) : null}
       </main>
       <ShortcutsDialog open={shortcuts} onOpenChange={setShortcuts} />
     </>
@@ -459,7 +509,20 @@ function ProgressBar({ job, label, progress }: { job: Job; label: string; progre
 }
 
 /** The finished file, with a preview rendered from the output itself. */
-function ResultView({ result, tool, onBack, onStartOver }: { result: JobResult; tool: ToolInfo; onBack: () => void; onStartOver: () => void }) {
+function ResultView({
+  result,
+  tool,
+  unlocked,
+  onBack,
+  onStartOver
+}: {
+  result: JobResult;
+  tool: ToolInfo;
+  /** Names of source files that were opened with a password. */
+  unlocked: string[];
+  onBack: () => void;
+  onStartOver: () => void;
+}) {
   const file = result.files[0];
   const isPdf = file?.mime === 'application/pdf';
   const [preview, setPreview] = useState<{ docId: string; info: OpenResult } | null>(null);
@@ -502,7 +565,7 @@ function ResultView({ result, tool, onBack, onStartOver }: { result: JobResult; 
         </div>
         <div>
           <p className='num text-[12px] text-ink-soft'>Done · made on this device</p>
-          <h2 className='mt-2 text-[26px] leading-tight tracking-[-0.03em] break-words sm:text-[30px]'>{file.name}</h2>
+          <h2 id='result-heading' tabIndex={-1} className='mt-2 text-[26px] leading-tight tracking-[-0.03em] break-words outline-none sm:text-[30px]'>{file.name}</h2>
           {result.sizes ? (
             <div className='mt-5'>
               <p className='num flex flex-wrap items-baseline gap-x-3 text-[22px] tracking-[-0.02em]'>
@@ -516,7 +579,11 @@ function ResultView({ result, tool, onBack, onStartOver }: { result: JobResult; 
                 ) : null}
               </p>
               {result.sizes.noSaving ? (
-                <p className='mt-2 text-[14px] leading-6 text-ink-soft'>No saving was possible at this level, so this is your original file, unchanged.</p>
+                <p className='mt-2 text-[14px] leading-6 text-ink-soft'>
+                  {unlocked.length
+                    ? 'No saving was possible at this level, so this is your original file, unlocked.'
+                    : 'No saving was possible at this level, so this is your original file, unchanged.'}
+                </p>
               ) : null}
             </div>
           ) : null}
@@ -527,6 +594,15 @@ function ResultView({ result, tool, onBack, onStartOver }: { result: JobResult; 
             {result.facts?.map((f) => <li key={f}>{f}</li>)}
           </ul>
           {result.note ? <p className='mt-3 text-[14px] leading-6 text-ink-soft'>{result.note}</p> : null}
+          {unlocked.length ? (
+            <p role='note' className='mt-4 rounded-[6px] border border-line bg-canvas/60 px-3.5 py-2.5 text-[14px] leading-6'>
+              <strong className='font-medium'>This copy isn’t password-protected.</strong>{' '}
+              <span className='text-ink-soft'>
+                {unlocked.length === 1 ? `“${unlocked[0]}” was` : `${unlocked.length} of the files were`} unlocked with your password, and the result is saved
+                without one. Anyone with this file can open it.
+              </span>
+            </p>
+          ) : null}
           <div className='mt-7 flex flex-wrap gap-2'>
             <Button variant='primary' size='lg' onClick={() => result.files.forEach(downloadFile)}>
               Download {file.name.endsWith('.zip') ? 'ZIP' : tool.accept === 'pdf' && !isPdf ? 'image' : 'PDF'}

@@ -69,9 +69,23 @@ test('a drawn signature is placed, stays vector, and is remembered across reload
   await savedButtons.click();
   await expect(page.locator('[data-placement=signature]')).toBeVisible();
 
-  // Clear saved data removes it.
+  // Clear saved data asks first, can be undone, and then removes it.
   await page.getByRole('button', { name: 'Settings' }).click();
-  await page.getByRole('button', { name: 'Clear saved data' }).click();
+  await page.getByRole('button', { name: /Clear saved data/ }).click();
+  await expect(page.getByText(/Delete 1 saved signature and your tool settings/)).toBeVisible();
+  await page.getByRole('button', { name: 'Keep' }).click();
+  await expect(savedButtons).toHaveCount(1);
+  await page.getByRole('button', { name: /Clear saved data/ }).click();
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(page.getByText('Cleared.')).toBeVisible();
+  await expect(savedButtons).toHaveCount(0);
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByText('Restored.')).toBeVisible();
+  await expect(savedButtons).toHaveCount(1);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('button', { name: /Clear saved data/ }).click();
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
   await expect(page.getByText('Cleared.')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(savedButtons).toHaveCount(0);

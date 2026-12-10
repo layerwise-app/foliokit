@@ -1,9 +1,9 @@
 import { Link, useRouterState } from '@tanstack/react-router';
 import { DropdownMenu, Popover } from 'radix-ui';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { config, enabledTools } from '~/foliokit.config';
 import { Button } from '~/components/kit/button';
-import { clearSavedData } from '~/lib/device-store';
+import { clearSavedData, restoreSavedData, snapshotSavedData, type SavedDataSnapshot } from '~/lib/device-store';
 import { catalog } from '~/tools/catalog';
 import { Wordmark } from './Logo';
 
@@ -74,9 +74,19 @@ function ToolsMenu({ current }: { current?: string }) {
 }
 
 export function SettingsPopover() {
-  const [cleared, setCleared] = useState(false);
+  // idle → confirming (says what will go) → cleared (with Undo while open).
+  const [step, setStep] = useState<'idle' | 'confirming' | 'cleared' | 'restored'>('idle');
+  const [counts, setCounts] = useState<{ signatures: number; settings: number } | null>(null);
+  const undo = useRef<SavedDataSnapshot | null>(null);
+  const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
   return (
-    <Popover.Root onOpenChange={() => setCleared(false)}>
+    <Popover.Root
+      onOpenChange={(open) => {
+        setStep('idle');
+        if (!open) undo.current = null;
+        else snapshotSavedData().then((s) => setCounts({ signatures: s.signatures.length, settings: s.settings.length }));
+      }}
+    >
       <Popover.Trigger asChild>
         <Button variant='ghost' size='sm' aria-label='Settings'>
           <svg viewBox='0 0 16 16' aria-hidden>
@@ -93,21 +103,55 @@ export function SettingsPopover() {
           <p className='mt-1.5 text-[13px] leading-5 text-ink-soft'>
             {config.name} remembers your tool settings and your last {config.savedSignatures} signatures in this browser. Files are never stored.
           </p>
-          <div className='mt-3 flex items-center gap-3'>
-            <Button
-              variant='outline'
-              size='sm'
-              onClick={async () => {
-                await clearSavedData();
-                setCleared(true);
-              }}
-            >
-              Clear saved data
-            </Button>
-            <span role='status' className='text-[12px] text-ink-soft'>
-              {cleared ? 'Cleared.' : ''}
-            </span>
-          </div>
+          {step === 'confirming' ? (
+            <div className='mt-3 rounded-[6px] border border-line p-3'>
+              <p className='text-[13px] leading-5'>
+                Delete {counts?.signatures ? `${plural(counts.signatures, 'saved signature', 'saved signatures')} and ` : ''}your tool settings from this browser?
+              </p>
+              <div className='mt-2.5 flex gap-2'>
+                <Button
+                  variant='ink'
+                  size='sm'
+                  onClick={async () => {
+                    undo.current = await snapshotSavedData();
+                    await clearSavedData();
+                    setCounts({ signatures: 0, settings: 0 });
+                    setStep('cleared');
+                  }}
+                >
+                  Delete
+                </Button>
+                <Button variant='ghost' size='sm' onClick={() => setStep('idle')}>
+                  Keep
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <div className='mt-3 flex items-center gap-3'>
+              {step === 'cleared' && undo.current ? (
+                <Button
+                  variant='outline'
+                  size='sm'
+                  onClick={async () => {
+                    const snap = undo.current!;
+                    undo.current = null;
+                    await restoreSavedData(snap);
+                    setCounts({ signatures: snap.signatures.length, settings: snap.settings.length });
+                    setStep('restored');
+                  }}
+                >
+                  Undo
+                </Button>
+              ) : (
+                <Button variant='outline' size='sm' onClick={() => setStep('confirming')}>
+                  Clear saved data…
+                </Button>
+              )}
+              <span role='status' className='text-[12px] text-ink-soft'>
+                {step === 'cleared' ? 'Cleared.' : step === 'restored' ? 'Restored.' : ''}
+              </span>
+            </div>
+          )}
         </Popover.Content>
       </Popover.Portal>
     </Popover.Root>

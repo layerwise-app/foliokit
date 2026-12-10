@@ -30,10 +30,29 @@ const fontData = (pkg: string, file: string) =>
 const geist = fontData('@fontsource-variable/geist', 'geist-latin-wght-normal.woff2');
 const geistMono = fontData('@fontsource-variable/geist-mono', 'geist-mono-latin-wght-normal.woff2');
 
+/**
+ * Draws the SVG once, centred, into a canvas of exactly `size` pixels and
+ * returns it as PNG. (Screenshotting the page instead can crop or tile it.)
+ */
 async function renderSvg(page: Page, svg: string, size: number): Promise<Buffer> {
-  await page.setViewportSize({ width: Math.max(size, 64), height: Math.max(size, 64) });
-  await page.setContent(`<style>html,body{margin:0;background:transparent}svg{display:block;width:${size}px;height:${size}px}</style>${svg}`);
-  return page.screenshot({ omitBackground: true, type: 'png', clip: { x: 0, y: 0, width: size, height: size } });
+  const sized = svg.replace('<svg ', `<svg width="${size}" height="${size}" `);
+  const dataUrl = `data:image/svg+xml;base64,${Buffer.from(sized).toString('base64')}`;
+  const png = await page.evaluate(
+    async ({ dataUrl, size }) => {
+      const img = new Image();
+      img.src = dataUrl;
+      await img.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d')!;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(img, 0, 0, size, size);
+      return canvas.toDataURL('image/png');
+    },
+    { dataUrl, size }
+  );
+  return Buffer.from(png.split(',')[1], 'base64');
 }
 
 /** A Windows .ico that wraps PNG images (supported everywhere since Vista). */

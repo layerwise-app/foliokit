@@ -150,7 +150,7 @@ the binding is removed.
   progress, and Cancel or Esc stops it; a job that doesn't stop is ended by
   restarting the worker.
 - Encrypted PDFs ask for the password and are unlocked in memory only. Outputs
-  are saved without the password.
+  are saved without the password, and the result screen says so.
 - Compression re-encodes photographic images to JPEG at the level's dpi,
   leaving text and vector art alone; Light only removes unused objects and
   metadata. If the result isn't smaller, Foliokit gives back the original file

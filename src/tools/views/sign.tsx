@@ -10,6 +10,7 @@ import { PageView } from '~/workspace/PageView';
 import { uid, useWorkspaceState, type SourceFile } from '~/workspace/store';
 import { usePageImage } from '~/workspace/thumbs';
 import type { ToolHook } from '~/workspace/ToolWorkspace';
+import { findFreeSpot, inkGrid, type InkGrid } from '../sign/free-space';
 import { preloadSignatureFonts } from '../sign/signature-assets';
 import { SignaturePad } from '../sign/SignaturePad';
 import { Hint, InspectorIntro, readyFiles, sourceOf } from './shared';
@@ -272,6 +273,21 @@ export const useSign: ToolHook = ({ ws }) => {
 
   const info = file?.pages[page] ?? { width: 612, height: 792 };
 
+  // Where the current page has text or art, so new stamps can avoid it.
+  const pageImage = usePageImage(file?.id ?? null, page, 640, !!file);
+  const ink = useRef<{ key: string; grid: InkGrid | null } | null>(null);
+  useEffect(() => {
+    if (!pageImage || !file) return;
+    const key = `${file.id}:${page}`;
+    let alive = true;
+    inkGrid(pageImage).then((grid) => {
+      if (alive) ink.current = { key, grid };
+    });
+    return () => {
+      alive = false;
+    };
+  }, [pageImage, file?.id, page]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const place = (role: Placed['role'], content: { kind: 'asset'; asset: SignatureAsset } | { kind: 'text'; text: string; color: string }) => {
     let w: number;
     let h: number;
@@ -287,18 +303,21 @@ export const useSign: ToolHook = ({ ws }) => {
       h = heightPt / info.height;
       w = (helveticaWidth(content.text, heightPt * 0.72) + 4) / info.width;
     }
-    const offset = (placed.filter((p) => p.pageIndex === page).length % 5) * 0.025;
-    // Land in the middle of the part of the page that's on screen.
-    let cy = 0.62;
+    // Land in free space (away from text and other stamps), near the middle
+    // of the part of the page that's on screen.
+    let view = { top: 0, bottom: 1 };
     const stage = document.querySelector<HTMLElement>('[data-page-stage]');
     if (stage) {
       const r = stage.getBoundingClientRect();
+      const bar = document.querySelector<HTMLElement>('[data-phone-bar]')?.getBoundingClientRect().height ?? 0;
       const top = Math.max(r.top, 0);
-      const bottom = Math.min(r.bottom, window.innerHeight - 48);
-      if (bottom > top) cy = ((top + bottom) / 2 - r.top) / r.height;
+      const bottom = Math.min(r.bottom, window.innerHeight - Math.max(48, bar));
+      if (bottom > top) view = { top: (top - r.top) / r.height, bottom: (bottom - r.top) / r.height };
     }
-    const y = Math.min(1 - h, Math.max(0, cy - h / 2 + offset));
-    const item = { id: uid('s'), pageIndex: page, x: Math.min(1 - w, 0.5 - w / 2 + offset), y, w, h, role, ...content } as Placed;
+    const grid = ink.current?.key === `${file?.id}:${page}` ? ink.current.grid : null;
+    const taken = placed.filter((p) => p.pageIndex === page).map((p) => ({ x: p.x, y: p.y, w: p.w, h: p.h }));
+    const spot = findFreeSpot({ w, h }, { grid, taken, view });
+    const item = { id: uid('s'), pageIndex: page, x: spot.x, y: spot.y, w, h, role, ...content } as Placed;
     setPlaced((list) => [...list, item]);
     setSelectedId(item.id);
     requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-placement-id="${item.id}"] > [role=group]`)?.focus());
@@ -324,7 +343,7 @@ export const useSign: ToolHook = ({ ws }) => {
                   type='button'
                   onClick={() => place(role, { kind: 'asset', asset: s.asset })}
                   className='flex h-14 w-full items-center rounded-[6px] bg-[#fbfbf9] px-3 shadow-[inset_0_0_0_1px_var(--fk-line)] hover:shadow-[inset_0_0_0_1px_var(--fk-ink)]'
-                  aria-label={`Place this ${role} on page ${page + 1}`}
+                  aria-label={`Place ${role === 'initials' ? 'these initials' : 'this signature'} on page ${page + 1}`}
                 >
                   <span className='block h-10 w-full'>
                     <AssetPreview asset={s.asset} />

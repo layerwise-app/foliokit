@@ -1,7 +1,8 @@
-import { PDFDocument, PDFName, PDFRawStream, PDFDict, degrees } from '@cantoo/pdf-lib';
+import { PDFDocument, PDFName, PDFRawStream, PDFDict, decodePDFRawStream, degrees } from '@cantoo/pdf-lib';
 import { describe, expect, it } from 'vitest';
 import { fillForm, readForm } from '../../src/engine/pdf/forms';
 import { imagesToPdf, layoutImagePage } from '../../src/engine/pdf/images';
+import { tileCenters } from '../../src/engine/pdf/layout';
 import { sniffImage } from '../../src/engine/pdf/image-files';
 import { addPageNumbers, addWatermark, applyPlacements, pageNumberLabels } from '../../src/engine/pdf/stamp';
 import { APPLICATION, INVOICES, LEASE, readWithPdfjs, sample } from '../helpers/fixtures';
@@ -74,6 +75,57 @@ describe('watermark', () => {
     });
     const read = await readWithPdfjs(out);
     expect(read.pages[0].items.filter((i) => i.str === 'COPY').length).toBeGreaterThan(6);
+  });
+
+  it('tiles the default CONFIDENTIAL as a centred grid on Letter', async () => {
+    // 64 pt Helvetica Bold "CONFIDENTIAL" is about 476 pt wide and 46 pt tall.
+    const w = 476;
+    const h = 46;
+    const centers = tileCenters(612, 792, w, h, 45);
+    expect(centers.length).toBeGreaterThanOrEqual(5);
+    // Every copy's centre is on the page, so no stray letters at the edges.
+    for (const c of centers) {
+      expect(c.x).toBeGreaterThanOrEqual(0);
+      expect(c.x).toBeLessThanOrEqual(612);
+      expect(c.y).toBeGreaterThanOrEqual(0);
+      expect(c.y).toBeLessThanOrEqual(792);
+    }
+    // One copy sits on the page centre and the rest are spread around it.
+    expect(centers.some((c) => Math.hypot(c.x - 306, c.y - 396) < 1)).toBe(true);
+    expect(centers.some((c) => c.y > 396 + 100)).toBe(true);
+    expect(centers.some((c) => c.y < 396 - 100)).toBe(true);
+    // Neighbouring rows are at least the text height plus a gap apart.
+    for (let i = 0; i < centers.length; i++) {
+      for (let j = i + 1; j < centers.length; j++) {
+        expect(Math.hypot(centers[i].x - centers[j].x, centers[i].y - centers[j].y)).toBeGreaterThan(h + 30);
+      }
+    }
+
+    const out = await addWatermark(sample(INVOICES), undefined, {
+      kind: 'text',
+      text: 'CONFIDENTIAL',
+      fontSize: 64,
+      color: '#d33',
+      imageScale: 0.4,
+      opacity: 0.2,
+      angle: 45,
+      position: 'mc',
+      tiled: true,
+      pages: [0]
+    });
+    // Count the drawn copies in the page's content (pdf.js text extraction
+    // trims glyphs that fall off the page, so it can't count them).
+    const doc = await PDFDocument.load(out);
+    const page = doc.getPage(0);
+    const contents = page.node.Contents();
+    const streams = contents && 'asArray' in contents ? contents.asArray().map((r) => doc.context.lookup(r)) : [contents];
+    const ops = streams
+      .map((st) => new TextDecoder('latin1').decode(decodePDFRawStream(st as PDFRawStream).decode()))
+      .join('\n');
+    const hex = `<${Buffer.from('CONFIDENTIAL', 'latin1').toString('hex').toUpperCase()}>`;
+    const drawn = ops.split(hex).length - 1 + (ops.split('(CONFIDENTIAL)').length - 1);
+    const { width, height } = page.getSize();
+    expect(drawn).toBe(tileCenters(width, height, w, h, 45).length);
   });
 });
 
@@ -188,6 +240,57 @@ describe('fill form', () => {
     expect(form.fields).toHaveLength(0);
     const read = await readWithPdfjs(out);
     expect(read.pages[0].text).toContain('Robin Okafor');
+  });
+
+  // Acrobat forms often set multi-line fields to an automatic size ("0 Tf").
+  async function autoSizeForm() {
+    const doc = await PDFDocument.create();
+    const page = doc.addPage([612, 792]);
+    const notes = doc.getForm().createTextField('notes');
+    notes.enableMultiline();
+    notes.addToPage(page, { x: 72, y: 560, width: 320, height: 80 });
+    notes.acroField.setDefaultAppearance('/Helv 0 Tf 0 g');
+    // Saving normally would make pdf-lib replace "0 Tf" with a computed size.
+    return doc.save({ updateFieldAppearances: false });
+  }
+
+  function appearanceText(bytes: Uint8Array, doc: PDFDocument) {
+    const widget = doc.getForm().getTextField('notes').acroField.getWidgets()[0];
+    const ap = widget.dict.lookup(PDFName.of('AP'), PDFDict).lookup(PDFName.of('N')) as PDFRawStream;
+    void bytes;
+    return new TextDecoder('latin1').decode(decodePDFRawStream(ap).decode());
+  }
+
+  it('keeps every line of an auto-size multi-line field at a readable size', async () => {
+    const out = await fillForm(await autoSizeForm(), undefined, { notes: 'Line one\nLine two' }, false);
+    const doc = await PDFDocument.load(out);
+    const content = appearanceText(out, doc);
+    const hex = (t: string) => `<${Buffer.from(t, 'latin1').toString('hex').toUpperCase()}>`;
+    expect(content).toContain(hex('Line one'));
+    expect(content).toContain(hex('Line two'));
+    const size = Number(content.match(/(\d*\.?\d+) Tf/)![1]);
+    expect(size).toBeGreaterThanOrEqual(6);
+    expect(size).toBeLessThanOrEqual(12);
+    // Both baselines sit inside the 80 pt box.
+    const baselines = [...content.matchAll(/1 0 0 1 [\d.-]+ ([\d.-]+) Tm/g)].map((m) => Number(m[1]));
+    expect(baselines).toHaveLength(2);
+    for (const y of baselines) expect(y).toBeGreaterThan(0);
+  });
+
+  it('keeps both lines when an auto-size multi-line field is flattened', async () => {
+    const out = await fillForm(await autoSizeForm(), undefined, { notes: 'Line one\nLine two' }, true);
+    const read = await readWithPdfjs(out);
+    const one = read.pages[0].items.find((i) => i.str.includes('Line one'));
+    const two = read.pages[0].items.find((i) => i.str.includes('Line two'));
+    expect(one && two).toBeTruthy();
+    // Two lines, one under the other, at text size apart (not one huge line),
+    // both inside the field (y is measured from the top of the page).
+    expect(two!.y - one!.y).toBeGreaterThan(5);
+    expect(two!.y - one!.y).toBeLessThan(20);
+    for (const item of [one!, two!]) {
+      expect(item.y).toBeGreaterThan(792 - 640);
+      expect(item.y).toBeLessThan(792 - 560);
+    }
   });
 });
 

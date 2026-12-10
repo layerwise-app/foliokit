@@ -104,6 +104,33 @@ export async function deleteSignature(id: string): Promise<void> {
   notify();
 }
 
+export type SavedDataSnapshot = { settings: [IDBValidKey, unknown][]; signatures: SavedSignature[] };
+
+/** Everything saved, so "Clear saved data" can be undone. */
+export async function snapshotSavedData(): Promise<SavedDataSnapshot> {
+  try {
+    const keys = (await tx<IDBValidKey[]>(SETTINGS, 'readonly', (s) => s.getAllKeys())) ?? [];
+    const values = (await tx<unknown[]>(SETTINGS, 'readonly', (s) => s.getAll())) ?? [];
+    return { settings: keys.map((k, i) => [k, values[i]]), signatures: await listSignatures() };
+  } catch {
+    return { settings: [], signatures: [] };
+  }
+}
+
+export async function restoreSavedData(snapshot: SavedDataSnapshot): Promise<void> {
+  try {
+    await tx(SETTINGS, 'readwrite', (s) => {
+      for (const [k, v] of snapshot.settings) s.put(v, k);
+    });
+    await tx(SIGNATURES, 'readwrite', (s) => {
+      for (const sig of snapshot.signatures) s.put(sig);
+    });
+  } catch {
+    // Storage refused; nothing to restore into.
+  }
+  notify();
+}
+
 export async function clearSavedData(): Promise<void> {
   try {
     await tx(SETTINGS, 'readwrite', (s) => {
@@ -131,22 +158,49 @@ export function onSavedDataChange(listener: () => void) {
 }
 
 /**
- * State that is remembered on this device. Starts at `initial`, then loads
- * the saved value; changes are written back after a short pause.
+ * Tool options that survive reloads, split in two:
+ * - `remember`: style preferences (position, format, size, colour, dpi…),
+ *   saved in IndexedDB and restored on every visit.
+ * - everything else: file-specific values (ranges, pages to skip, start
+ *   number…), never saved, and reset to `initial` whenever `resetKey` changes,
+ *   which tools set to the open files.
+ * Without `remember`, every field is a preference.
  */
-export function usePersistentState<T>(key: string, initial: T) {
+export function usePersistentState<T extends object>(
+  key: string,
+  initial: T,
+  options: { remember?: (keyof T)[]; resetKey?: string } = {}
+) {
   const [value, setValue] = useState<T>(initial);
   const dirty = useRef(false);
   const initialRef = useRef(initial);
+  initialRef.current = initial;
+  const rememberRef = useRef(options.remember);
+  rememberRef.current = options.remember;
+
+  const pickRemembered = (from: Partial<T>): Partial<T> => {
+    const keys = rememberRef.current;
+    if (!keys) return from;
+    const out: Partial<T> = {};
+    for (const k of keys) if (k in from) out[k] = from[k];
+    return out;
+  };
 
   useEffect(() => {
     let alive = true;
     const load = () =>
-      getSetting<T>(key).then((saved) => {
+      getSetting<Partial<T>>(key).then((saved) => {
         if (!alive) return;
         dirty.current = false;
-        if (saved !== undefined) setValue({ ...(initialRef.current as object), ...(saved as object) } as T);
-        else setValue(initialRef.current);
+        // Preferences come from the save (or the defaults, once cleared).
+        // Older saves may hold file-specific fields; those are ignored, and
+        // the current file's values are kept.
+        setValue((v) => {
+          const keys = rememberRef.current ?? (Object.keys(initialRef.current) as (keyof T)[]);
+          const next = { ...v };
+          for (const k of keys) next[k] = initialRef.current[k];
+          return { ...next, ...(saved ? pickRemembered(saved) : {}) };
+        });
       });
     load();
     const off = onSavedDataChange(load);
@@ -154,13 +208,29 @@ export function usePersistentState<T>(key: string, initial: T) {
       alive = false;
       off();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
+
+  // A new file (or set of files): file-specific fields start over.
+  const lastReset = useRef(options.resetKey);
+  useEffect(() => {
+    if (options.resetKey === lastReset.current) return;
+    lastReset.current = options.resetKey;
+    const keys = rememberRef.current;
+    if (!keys) return;
+    setValue((v) => {
+      const next = { ...v };
+      for (const k of Object.keys(initialRef.current) as (keyof T)[]) if (!keys.includes(k)) next[k] = initialRef.current[k];
+      return next;
+    });
+  }, [options.resetKey]);
 
   // Only the visitor's own changes are written, never the defaults.
   useEffect(() => {
     if (!dirty.current) return;
-    const t = setTimeout(() => setSetting(key, value), 250);
+    const t = setTimeout(() => setSetting(key, pickRemembered(value)), 250);
     return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, value]);
 
   const update = useCallback((next: SetStateAction<T>) => {

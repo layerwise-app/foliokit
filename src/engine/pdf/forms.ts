@@ -11,7 +11,8 @@ import {
   PDFTextField,
   StandardFonts,
   type PDFDocument,
-  type PDFField
+  type PDFField,
+  type PDFFont
 } from '@cantoo/pdf-lib';
 import { silentContext, type JobContext } from './context';
 import { rectToVisualBox, visualFrame } from './geometry';
@@ -235,8 +236,62 @@ export async function fillForm(
   ctx.progress(0.7, flatten ? 'Flattening' : 'Updating fields');
   await ctx.checkpoint();
   const font = await doc.embedFont(StandardFonts.Helvetica);
+  fitAutoSizedMultiline(form.getFields(), font);
   form.updateFieldAppearances(font);
   if (flatten) form.flatten({ updateFieldAppearances: false });
   ctx.progress(0.85, 'Writing the PDF');
   return savePdf(doc);
+}
+
+/**
+ * Multi-line fields with an automatic font size ("0 Tf", common in Acrobat
+ * forms) are drawn with one oversized line by pdf-lib, and later lines are
+ * lost. Give them a fixed size instead: 11 pt, shrunk until every line
+ * (including wrapped ones) fits the box, but never below 6 pt.
+ */
+export function fitAutoSizedMultiline(fields: PDFField[], font: PDFFont) {
+  const tf = /(\/[^\0\t\n\f\r ]+[\0\t\n\f\r ]+)(\d*\.\d+|\d+)([\0\t\n\f\r ]+Tf)/;
+  const sizeIn = (da: string | undefined) => {
+    const m = da?.match(tf);
+    return m ? Number(m[2]) : undefined;
+  };
+  for (const field of fields) {
+    if (!(field instanceof PDFTextField) || !field.isMultiline()) continue;
+    const text = field.getText() ?? '';
+    const fieldDa = field.acroField.getDefaultAppearance();
+    for (const widget of field.acroField.getWidgets()) {
+      // pdf-lib reads the widget's /DA first, then the field's.
+      const widgetDa = widget.getDefaultAppearance();
+      const own = sizeIn(widgetDa);
+      const size = own ?? sizeIn(fieldDa);
+      if (size !== undefined && size > 0) continue;
+      const rect = widget.getRectangle();
+      const width = Math.max(1, rect.width - 4);
+      const height = Math.max(1, rect.height - 4);
+      let fit = 11;
+      for (; fit > 6; fit -= 0.5) {
+        if (wrapLines(text, font, fit, width) * fit * 1.2 <= height) break;
+      }
+      // Writes the size where pdf-lib will look for it, keeping font and colour.
+      if (own !== undefined) widget.setDefaultAppearance(widgetDa!.replace(tf, `$1${fit}$3`));
+      else if (fieldDa && sizeIn(fieldDa) !== undefined) widget.setDefaultAppearance(fieldDa.replace(tf, `$1${fit}$3`));
+      else widget.setDefaultAppearance(`${fieldDa ?? '0 g'} /Helv ${fit} Tf`);
+    }
+  }
+}
+
+function wrapLines(text: string, font: PDFFont, size: number, width: number): number {
+  let count = 0;
+  for (const paragraph of text.split(/\r\n|\r|\n/)) {
+    let line = '';
+    count++;
+    for (const word of paragraph.split(/\s+/).filter(Boolean)) {
+      const next = line ? `${line} ${word}` : word;
+      if (line && font.widthOfTextAtSize(next, size) > width) {
+        count++;
+        line = word;
+      } else line = next;
+    }
+  }
+  return Math.max(1, count);
 }

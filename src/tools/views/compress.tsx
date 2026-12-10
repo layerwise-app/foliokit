@@ -65,9 +65,21 @@ export const useCompress: ToolHook = ({ ws }) => {
               </p>
             ) : null}
           </div>
+          {/* Each value stays on one line; the row wraps between them. */}
           <p className='num mt-2 text-[12px] text-ink-soft'>
-            from {formatBytes(input)}
-            {data ? ` · ${data.pageCount} pages · ${data.imageCount} ${data.imageCount === 1 ? 'image' : 'images'} (${formatBytes(data.imageBytes)})` : ''}
+            <span className='whitespace-nowrap'>from {formatBytes(input)}</span>
+            {data ? (
+              <>
+                {' · '}
+                <span className='whitespace-nowrap'>
+                  {data.pageCount} {data.pageCount === 1 ? 'page' : 'pages'}
+                </span>
+                {' · '}
+                <span className='whitespace-nowrap'>
+                  {data.imageCount} {data.imageCount === 1 ? 'image' : 'images'} ({formatBytes(data.imageBytes)})
+                </span>
+              </>
+            ) : null}
           </p>
           {analysis?.error ? <p className='mt-2 text-[12px] text-[#8f1d0b]'>{analysis.error}</p> : null}
         </Section>

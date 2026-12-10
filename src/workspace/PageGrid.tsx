@@ -15,6 +15,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { config } from '~/foliokit.config';
 import { cn } from '~/lib/utils';
+import { useTouchLayout } from './touch';
 import { targetIds, useWorkspaceState, type PageItem, type SourceFile, type Workspace } from './store';
 import { usePageImage } from './thumbs';
 
@@ -280,6 +281,8 @@ function PageCard({
 }) {
   const rotation = ((page.rotation % 360) + 360) % 360;
   const select = capabilities.select;
+  const touch = useTouchLayout();
+  const totalPages = useWorkspaceState(ws, (s) => s.pages.length);
   // dnd-kit's own role/tabIndex attributes are replaced by the listbox semantics.
   const { role: _r, tabIndex: _t, 'aria-roledescription': _d, 'aria-describedby': _db, 'aria-pressed': _p, ...handle } = (dragHandle ?? {}) as Record<string, unknown>;
   void _r;
@@ -304,7 +307,7 @@ function PageCard({
           ws.focus(page.id);
           return;
         }
-        ws.select(page.id, e.shiftKey ? 'range' : e.metaKey || e.ctrlKey ? 'toggle' : 'single');
+        ws.select(page.id, e.shiftKey ? 'range' : e.metaKey || e.ctrlKey || touch ? 'toggle' : 'single');
       }}
       className={cn(
         'group relative rounded-[6px] outline-offset-4 select-none',
@@ -334,10 +337,30 @@ function PageCard({
         {page.blank ? <span>· blank</span> : null}
         {multiFile && file ? <span className='ml-auto min-w-0 truncate'>{shortName(file.name)}</span> : null}
       </div>
-      {capabilities.rotate || capabilities.remove ? (
+      {(capabilities.rotate || capabilities.remove) && touch ? (
+        // Touch: always-visible buttons under the page, big enough to tap.
+        <div className='mt-1.5 flex gap-1' onPointerDown={(e) => e.stopPropagation()} onTouchStart={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+          {capabilities.rotate ? (
+            <TouchAction label={`Turn page ${position + 1} left`} onClick={() => ws.rotatePages([page.id], -90)}>
+              <path d='M5.5 4.5H3V2M3.3 4.4A5 5 0 1 1 3 9' />
+            </TouchAction>
+          ) : null}
+          {capabilities.rotate ? (
+            <TouchAction label={`Turn page ${position + 1} right`} onClick={() => ws.rotatePages([page.id], 90)}>
+              <path d='M10.5 4.5H13V2M12.7 4.4A5 5 0 1 0 13 9' />
+            </TouchAction>
+          ) : null}
+          {capabilities.remove ? (
+            <TouchAction label={`Remove page ${position + 1}`} onClick={() => ws.deletePages([page.id])} disabled={totalPages <= 1}>
+              <path d='M4 4l8 8M12 4l-8 8' />
+            </TouchAction>
+          ) : null}
+        </div>
+      ) : null}
+      {(capabilities.rotate || capabilities.remove) && !touch ? (
         <div
           aria-hidden
-          className='absolute top-1.5 right-1.5 flex gap-0.5 rounded-[5px] bg-ink/85 p-0.5 opacity-0 transition-opacity duration-100 group-focus-within:opacity-100 group-hover:opacity-100 max-sm:hidden'
+          className='absolute top-1.5 right-1.5 flex gap-0.5 rounded-[5px] bg-ink/85 p-0.5 opacity-0 transition-opacity duration-100 group-focus-within:opacity-100 group-hover:opacity-100'
         >
           {capabilities.rotate ? (
             <CardAction label='Turn left' onClick={() => ws.rotatePages([page.id], -90)}>
@@ -357,6 +380,25 @@ function PageCard({
         </div>
       ) : null}
     </div>
+  );
+}
+
+function TouchAction({ label, onClick, disabled, children }: { label: string; onClick: () => void; disabled?: boolean; children: ReactNode }) {
+  return (
+    <button
+      type='button'
+      aria-label={label}
+      disabled={disabled}
+      onClick={(e) => {
+        e.stopPropagation();
+        onClick();
+      }}
+      className='grid h-9 flex-1 place-items-center rounded-[5px] bg-paper text-ink shadow-[inset_0_0_0_1px_var(--fk-line)] active:bg-ink/[0.06] disabled:text-ink/30'
+    >
+      <svg viewBox='0 0 16 16' className='size-4' fill='none' stroke='currentColor' strokeWidth='1.6' strokeLinecap='round' strokeLinejoin='round' aria-hidden>
+        {children}
+      </svg>
+    </button>
   );
 }
 

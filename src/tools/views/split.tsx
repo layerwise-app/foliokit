@@ -7,13 +7,16 @@ import { usePersistentState } from '~/lib/device-store';
 import { PageGrid } from '~/workspace/PageGrid';
 import { useWorkspaceState } from '~/workspace/store';
 import type { ToolHook } from '~/workspace/ToolWorkspace';
-import { Hint, InspectorIntro, readyFiles, sourceOf } from './shared';
+import { Hint, InspectorIntro, readyFiles, sourceOf, useFileKey } from './shared';
 
 type Options = { mode: SplitMode['mode']; ranges: string; every: number };
 
 export const useSplit: ToolHook = ({ ws }) => {
   const pages = useWorkspaceState(ws, (s) => s.pages);
-  const [o, setO] = usePersistentState<Options>('split', { mode: 'ranges', ranges: '1-3, 4-end', every: 2 });
+  // Ranges belong to one file: each new file starts from a two-part split.
+  const half = Math.max(1, Math.ceil(pages.length / 2));
+  const suggested = pages.length <= 1 ? '1' : `${half === 1 ? '1' : `1-${half}`}, ${half + 1 === pages.length ? pages.length : `${half + 1}-end`}`;
+  const [o, setO] = usePersistentState<Options>('split', { mode: 'ranges', ranges: suggested, every: 2 }, { remember: ['mode', 'every'], resetKey: useFileKey(ws) });
   const split: SplitMode = o.mode === 'ranges' ? { mode: 'ranges', ranges: o.ranges } : o.mode === 'every' ? { mode: 'every', every: o.every } : { mode: 'each' };
   const plan = planSplit(split, pages.length);
   const partOf = new Map<number, number>();
@@ -100,7 +103,9 @@ export const useSplit: ToolHook = ({ ws }) => {
                 <span className='size-2 shrink-0 rounded-full' style={{ background: edges[n % edges.length] }} />
                 <span className='num text-ink-soft'>{String(n + 1).padStart(2, '0')}</span>
                 <span>{part.label.replace('-', '–')}</span>
-                <span className='num ml-auto text-[12px] text-ink-soft'>{part.pages.length} p</span>
+                <span className='num ml-auto text-[12px] whitespace-nowrap text-ink-soft'>
+                  {part.pages.length} {part.pages.length === 1 ? 'page' : 'pages'}
+                </span>
               </li>
             ))}
           </ol>

@@ -5,7 +5,7 @@ import { usePersistentState } from '~/lib/device-store';
 import { PageGrid } from '~/workspace/PageGrid';
 import { useWorkspaceState } from '~/workspace/store';
 import type { ToolHook } from '~/workspace/ToolWorkspace';
-import { Hint, InspectorIntro, PageChooser, readyFiles, resolvePages, type PageChoice } from './shared';
+import { Hint, InspectorIntro, PageChooser, readyFiles, resolvePages, useFileKey, type PageChoice } from './shared';
 
 type Options = { format: 'png' | 'jpeg'; dpi: '72' | '150' | '300'; pages: PageChoice };
 
@@ -13,7 +13,7 @@ export const usePdfToImages: ToolHook = ({ ws }) => {
   const pages = useWorkspaceState(ws, (s) => s.pages);
   const selected = useWorkspaceState(ws, (s) => s.selected);
   const files = useWorkspaceState(ws, (s) => s.files);
-  const [o, setO] = usePersistentState<Options>('pdf-to-images', { format: 'png', dpi: '150', pages: { mode: 'all', range: '' } });
+  const [o, setO] = usePersistentState<Options>('pdf-to-images', { format: 'png', dpi: '150', pages: { mode: 'all', range: '' } }, { remember: ['format', 'dpi'], resetKey: useFileKey(ws) });
   const chosen = resolvePages(o.pages, pages.length, pages.map((p) => p.id), selected);
   const first = files.find((f) => f.status === 'ready')?.pages[chosen.pages[0] ?? 0];
   const scale = Number(o.dpi) / 72;

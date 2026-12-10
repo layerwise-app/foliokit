@@ -491,7 +491,7 @@ async function makeApplication(): Promise<Uint8Array> {
   };
 
   let y = H - 168;
-  page.drawText('About you', { x: M, y: y + 22, size: 11, font: bold, color: INK });
+  page.drawText('About you', { x: M, y: y + 32, size: 11, font: bold, color: INK });
   y -= 14;
   text('applicant.fullName', 'Full name', M, y, 300);
   text('applicant.birthDate', 'Date of birth', M + 320, y, W - M * 2 - 320);

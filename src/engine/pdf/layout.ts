@@ -66,23 +66,7 @@ export function watermarkCenters(
   itemHeight: number,
   options: Pick<WatermarkOptions, 'position' | 'tiled' | 'angle'>
 ): { x: number; y: number }[] {
-  if (options.tiled) {
-    // Bounding box of the turned item, plus breathing room.
-    const rad = (Math.abs(options.angle) * Math.PI) / 180;
-    const bw = Math.abs(itemWidth * Math.cos(rad)) + Math.abs(itemHeight * Math.sin(rad));
-    const bh = Math.abs(itemWidth * Math.sin(rad)) + Math.abs(itemHeight * Math.cos(rad));
-    const stepX = bw + Math.max(36, bw * 0.35);
-    const stepY = bh + Math.max(48, bh * 0.9);
-    const centers: { x: number; y: number }[] = [];
-    let row = 0;
-    for (let y = stepY / 2; y < frameHeight + stepY / 2; y += stepY, row++) {
-      const offset = row % 2 ? stepX / 2 : 0;
-      for (let x = stepX / 2 - offset; x < frameWidth + stepX / 2; x += stepX) {
-        centers.push({ x, y });
-      }
-    }
-    return centers;
-  }
+  if (options.tiled) return tileCenters(frameWidth, frameHeight, itemWidth, itemHeight, options.angle);
   const margin = 36;
   const rad = (Math.abs(options.angle) * Math.PI) / 180;
   const bw = Math.abs(itemWidth * Math.cos(rad)) + Math.abs(itemHeight * Math.sin(rad));
@@ -91,6 +75,37 @@ export function watermarkCenters(
   const x = h === 'l' ? margin + bw / 2 : h === 'r' ? frameWidth - margin - bw / 2 : frameWidth / 2;
   const y = v === 'b' ? margin + bh / 2 : v === 't' ? frameHeight - margin - bh / 2 : frameHeight / 2;
   return [{ x, y }];
+}
+
+/**
+ * A repeating grid for tiled watermarks. Rows run along the text's own angle,
+ * spaced from the item's size, every other row shifted by half a step, and the
+ * grid is centred on the page. Keeps every copy whose center is on the page.
+ */
+export function tileCenters(frameWidth: number, frameHeight: number, itemWidth: number, itemHeight: number, angle: number) {
+  const rad = (angle * Math.PI) / 180;
+  const u = { x: Math.cos(rad), y: Math.sin(rad) };
+  const v = { x: -Math.sin(rad), y: Math.cos(rad) };
+  const along = itemWidth + Math.max(36, itemHeight * 1.5);
+  const across = itemHeight + Math.max(36, itemHeight * 1.6);
+  const cx = frameWidth / 2;
+  const cy = frameHeight / 2;
+  const reach = Math.hypot(frameWidth, frameHeight) / 2;
+  const cols = Math.ceil(reach / along) + 1;
+  const rows = Math.ceil(reach / across) + 1;
+  const centers: { x: number; y: number }[] = [];
+  for (let j = -rows; j <= rows; j++) {
+    const shift = Math.abs(j) % 2 ? along / 2 : 0;
+    for (let i = -cols; i <= cols; i++) {
+      const a = i * along + shift;
+      const b = j * across;
+      const x = cx + a * u.x + b * v.x;
+      const y = cy + a * u.y + b * v.y;
+      if (x >= 0 && x <= frameWidth && y >= 0 && y <= frameHeight) centers.push({ x, y });
+    }
+  }
+  // Top to bottom, left to right, as a reader would scan them.
+  return centers.sort((p, q) => q.y - p.y || p.x - q.x);
 }
 
 export type PageSizeOption = 'a4' | 'letter' | 'fit';

@@ -131,7 +131,7 @@ function PadBody({ role, onDone, onClose }: { role: 'signature' | 'initials'; on
     <div className='mt-5 flex flex-wrap items-center justify-between gap-3'>
       <Checkbox label={`Remember on this device (last ${config.savedSignatures})`} checked={save} onChange={(e) => setSave(e.target.checked)} />
       <Button variant='primary' size='lg' onClick={finish} disabled={!ready || busy} className='max-sm:w-full'>
-        {busy ? 'Preparing…' : `Use this ${noun}`}
+        {busy ? 'Preparing…' : `Use ${role === 'initials' ? 'these' : 'this'} ${noun}`}
       </Button>
     </div>
     </>

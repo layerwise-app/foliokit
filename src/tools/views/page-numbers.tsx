@@ -8,7 +8,7 @@ import { cn } from '~/lib/utils';
 import { PageGrid } from '~/workspace/PageGrid';
 import { useWorkspaceState } from '~/workspace/store';
 import type { ToolHook } from '~/workspace/ToolWorkspace';
-import { InspectorIntro, readyFiles, sourceOf } from './shared';
+import { InspectorIntro, readyFiles, sourceOf, useFileKey } from './shared';
 
 const POSITIONS: { value: NumberPosition; label: string }[] = [
   { value: 'tl', label: 'Top left' },
@@ -74,7 +74,7 @@ export function PositionPicker<T extends string>({
 export const usePageNumbers: ToolHook = ({ ws }) => {
   const pages = useWorkspaceState(ws, (s) => s.pages);
   const files = useWorkspaceState(ws, (s) => s.files);
-  const [o, setO] = usePersistentState<PageNumberOptions>('page-numbers', { position: 'bc', start: 1, format: 'n', fontSize: 11, skip: '' });
+  const [o, setO] = usePersistentState<PageNumberOptions>('page-numbers', { position: 'bc', start: 1, format: 'n', fontSize: 11, skip: '' }, { remember: ['position', 'format', 'fontSize'], resetKey: useFileKey(ws) });
   const skipError = o.skip.trim() ? parsePageSelection(o.skip, pages.length).error : undefined;
   const labels = pageNumberLabels(pages.length, skipError ? { ...o, skip: '' } : o);
   const file = files.find((f) => f.status === 'ready');

@@ -51,7 +51,7 @@ export type CompressAnalysis = {
 
 export type CompressResult = {
   bytes: Uint8Array;
-  /** True when no level could make the file smaller; `bytes` is the input. */
+  /** True when no level could make the file smaller; `bytes` is the input (unlocked, if it had a password). */
   noSaving: boolean;
   imagesRecoded: number;
 };
@@ -448,7 +448,9 @@ export async function compressPdf(
   ctx.progress(0.93, 'Writing the PDF');
   const out = await savePdf(doc);
   if (out.length >= bytes.length) {
-    return { bytes, noSaving: true, imagesRecoded: 0 };
+    // A locked file comes back unlocked, like every other output, rather
+    // than as the original that would ask for its password again.
+    return { bytes: password ? out : bytes, noSaving: true, imagesRecoded: password ? imagesRecoded : 0 };
   }
   return { bytes: out, noSaving: false, imagesRecoded };
 }

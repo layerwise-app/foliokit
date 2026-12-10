@@ -9,7 +9,7 @@ import { cn } from '~/lib/utils';
 import { PageGrid } from '~/workspace/PageGrid';
 import { useWorkspaceState } from '~/workspace/store';
 import type { ToolHook } from '~/workspace/ToolWorkspace';
-import { InspectorIntro, PageChooser, readyFiles, resolvePages, sourceOf, type PageChoice } from './shared';
+import { InspectorIntro, PageChooser, readyFiles, resolvePages, sourceOf, useFileKey, type PageChoice } from './shared';
 import { PositionPicker } from './page-numbers';
 
 const COLORS = [
@@ -60,7 +60,7 @@ export const useWatermark: ToolHook = ({ ws }) => {
     position: 'mc',
     tiled: false,
     choice: { mode: 'all', range: '' }
-  });
+  }, { remember: ['kind', 'text', 'fontSize', 'color', 'imageScale', 'opacity', 'angle', 'position', 'tiled'], resetKey: useFileKey(ws) });
   const [image, setImage] = useState<WatermarkImage | null>(null);
   const [imageError, setImageError] = useState<string | null>(null);
   const imageInput = useRef<HTMLInputElement>(null);

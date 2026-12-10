@@ -5,6 +5,7 @@ import { config } from '~/foliokit.config';
 import type { PageSpec, SourceInput } from '~/engine/pdf/assemble';
 import { parsePageSelection } from '~/engine/pdf/ranges';
 import { useModKey } from '~/workspace/ShortcutsDialog';
+import { useTouchLayout } from '~/workspace/touch';
 import { targetIds, useWorkspaceState, type SourceFile, type Workspace, type WorkspaceState } from '~/workspace/store';
 import { formatBytes } from '~/workspace/use-job';
 
@@ -30,12 +31,21 @@ export function assembleInput(state: WorkspaceState): { sources: SourceInput[]; 
   return { sources: files.map(sourceOf), pages };
 }
 
+/** Changes whenever a different file (or set of files) has its pages open. */
+export function useFileKey(ws: Workspace): string {
+  return useWorkspaceState(ws, (s) => [...new Set(s.pages.map((p) => p.fileId))].join(','));
+}
+
 export function Hint({ children }: { children: ReactNode }) {
   return <p className='text-[12px] leading-[18px] text-ink-soft'>{children}</p>;
 }
 
 export function KeyHint() {
   const modKey = useModKey();
+  const touch = useTouchLayout();
+  if (touch) {
+    return <Hint>Tap pages to select them. Press and hold a page, then drag to move it. The buttons under each page turn or remove it.</Hint>;
+  }
   return (
     <Hint>
       Drag to reorder. Click, Shift-click, or {modKey}-click to select; <kbd className='kbd'>R</kbd> turns,{' '}
@@ -104,22 +114,27 @@ export function resolvePages(choice: PageChoice, count: number, ids: string[], s
 
 export function SelectionActions({ ws, insertBlank }: { ws: Workspace; insertBlank?: boolean }) {
   const state = useWorkspaceState(ws, (s) => s);
-  const ids = targetIds(state);
+  const touch = useTouchLayout();
+  // On touch screens there's no visible keyboard focus, so act on the selection only.
+  const ids = touch && !state.selected.length ? [] : targetIds(state);
   const count = state.selected.length;
+  const total = state.pages.length;
+  const allSelected = total > 0 && count === total;
+  const key = (k: string) => (touch ? null : <kbd className='kbd ml-auto'>{k}</kbd>);
   return (
     <div>
       <p className='num mb-2 text-[12px] text-ink-soft'>
-        {count ? `${count} selected` : ids.length ? '1 focused' : 'Nothing selected'} · {state.pages.length} pages
+        {count ? `${count} selected` : ids.length && !touch ? '1 focused' : 'Nothing selected'} · {total} {total === 1 ? 'page' : 'pages'}
       </p>
       <div className='grid grid-cols-2 gap-1.5'>
         <Button size='sm' onClick={() => ws.rotatePages(ids, -90)} disabled={!ids.length}>
-          Turn left <kbd className='kbd ml-auto'>⇧R</kbd>
+          Turn left {key('⇧R')}
         </Button>
         <Button size='sm' onClick={() => ws.rotatePages(ids, 90)} disabled={!ids.length}>
-          Turn right <kbd className='kbd ml-auto'>R</kbd>
+          Turn right {key('R')}
         </Button>
         <Button size='sm' onClick={() => ws.deletePages(ids)} disabled={!ids.length || ids.length >= state.pages.length}>
-          Remove <kbd className='kbd ml-auto'>Del</kbd>
+          Remove {key('Del')}
         </Button>
         {insertBlank ? (
           <Button
@@ -135,8 +150,8 @@ export function SelectionActions({ ws, insertBlank }: { ws: Workspace; insertBla
             Insert blank
           </Button>
         ) : (
-          <Button size='sm' onClick={() => (count === state.pages.length ? ws.clearSelection() : ws.selectAll())}>
-            {count === state.pages.length ? 'Select none' : 'Select all'}
+          <Button size='sm' disabled={!total} onClick={() => (allSelected ? ws.clearSelection() : ws.selectAll())}>
+            {allSelected ? 'Select none' : 'Select all'}
           </Button>
         )}
       </div>

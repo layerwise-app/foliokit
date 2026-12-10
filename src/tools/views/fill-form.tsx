@@ -150,8 +150,9 @@ export const useFillForm: ToolHook = ({ ws }) => {
     capabilities: {},
     canvas: file ? (
       <div className='space-y-8'>
-        {file.pages.map((_, pageIndex) => (
-          <PageView key={pageIndex} file={file} pageIndex={pageIndex} maxWidth={820} label={`Form page ${pageIndex + 1}`}>
+        {file.pages.map((pageInfo, pageIndex) => (
+          // A size container, so cqw below is a share of the page width.
+          <PageView key={pageIndex} file={file} pageIndex={pageIndex} maxWidth={820} label={`Form page ${pageIndex + 1}`} className='@container'>
             {fields.flatMap((f) =>
               f.widgets
                 .filter((w) => w.pageIndex === pageIndex)
@@ -159,6 +160,12 @@ export const useFillForm: ToolHook = ({ ws }) => {
                   const shown = displayValue(f, values[f.name], w.option);
                   const isActive = active === f.name;
                   const tick = f.type === 'checkbox' || f.type === 'radio';
+                  const multiline = f.type === 'text' && f.multiline;
+                  // Text size in page points, as in the saved PDF: up to 11 pt
+                  // for multi-line fields, shrunk so every line fits.
+                  const boxPt = w.height * pageInfo.height;
+                  const lineCount = Math.max(1, shown.split('\n').length);
+                  const pt = tick ? boxPt * 0.7 : multiline ? Math.max(6, Math.min(11, (boxPt - 4) / (lineCount * 1.2))) : Math.min(boxPt * 0.7, 12);
                   return (
                     <button
                       key={`${f.name}-${k}`}
@@ -174,8 +181,8 @@ export const useFillForm: ToolHook = ({ ws }) => {
                         focusField(f.name);
                       }}
                       className={cn(
-                        'absolute flex items-center overflow-hidden rounded-[2px] text-left transition-[background-color,box-shadow] duration-100',
-                        tick ? 'justify-center' : 'px-[0.4%]',
+                        'absolute flex overflow-hidden rounded-[2px] text-left transition-[background-color,box-shadow] duration-100',
+                        tick ? 'items-center justify-center' : multiline ? 'items-start px-[0.4%] py-[0.3%]' : 'items-center px-[0.4%]',
                         isActive
                           ? 'bg-signal/15 shadow-[0_0_0_2px_var(--fk-signal)]'
                           : 'bg-[#2d55d8]/[0.07] shadow-[0_0_0_1px_rgb(45_85_216/0.35)] hover:bg-[#2d55d8]/[0.12]'
@@ -183,8 +190,11 @@ export const useFillForm: ToolHook = ({ ws }) => {
                       style={{ left: `${w.x * 100}%`, top: `${w.y * 100}%`, width: `${w.width * 100}%`, height: `${w.height * 100}%` }}
                     >
                       <span
-                        className={cn('w-full truncate text-ink', tick ? 'text-center leading-none' : 'leading-tight')}
-                        style={{ fontSize: `clamp(7px, ${tick ? w.height * 70 : Math.min(w.height * 55, 1.6)}cqw, 15px)`, fontFamily: 'Helvetica, Arial, sans-serif' }}
+                        className={cn(
+                          'w-full text-ink',
+                          tick ? 'text-center leading-none' : multiline ? 'leading-[1.2] break-words whitespace-pre-line' : 'truncate leading-tight'
+                        )}
+                        style={{ fontSize: `max(6px, ${((pt / pageInfo.width) * 100).toFixed(3)}cqw)`, fontFamily: 'Helvetica, Arial, sans-serif' }}
                       >
                         {shown}
                       </span>

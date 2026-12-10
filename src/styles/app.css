@@ -35,9 +35,16 @@
     background: color-mix(in oklab, var(--fk-signal) 30%, white);
   }
 
-  /* One focus style everywhere: a crisp signal ring, keyboard only. */
+  /*
+   * One focus style everywhere, keyboard only: the signal hue darkened with
+   * ink, so the ring keeps at least 3:1 against the canvas and paper (plain
+   * signal on the canvas is under 3:1).
+   */
+  :root {
+    --fk-focus: color-mix(in oklab, var(--fk-signal) 70%, var(--fk-ink));
+  }
   :focus-visible {
-    outline: 2px solid var(--fk-signal);
+    outline: 2px solid var(--fk-focus);
     outline-offset: 2px;
   }
   :focus:not(:focus-visible) {
