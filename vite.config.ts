@@ -3,11 +3,8 @@ import { defineConfig } from 'vite';
 import viteReact from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { cloudflare } from '@cloudflare/vite-plugin';
-import {
-  layerwise,
-  layerwiseEmailWorker,
-  layerwiseStorageWorker
-} from '@layerwise/vite';
+import { layerwise } from '@layerwise/vite';
+import { foliokitAssets } from './scripts/vite-foliokit-assets.ts';
 
 export default defineConfig({
   server: {
@@ -18,6 +15,8 @@ export default defineConfig({
         '**/.local/**',
         '**/.tanstack/**',
         '**/.wrangler/**',
+        '**/.debug/**',
+        '**/public/samples/**',
         '**/dist/**'
       ]
     }
@@ -28,13 +27,15 @@ export default defineConfig({
     },
     tsconfigPaths: true
   },
+  worker: {
+    format: 'es'
+  },
   plugins: [
+    // Generates the sample PDFs and copies pdf.js font data into public/.
+    foliokitAssets(),
     layerwise(),
     tailwindcss(),
-    cloudflare({
-      viteEnvironment: { name: 'ssr' },
-      auxiliaryWorkers: [layerwiseStorageWorker(), layerwiseEmailWorker()]
-    }),
+    cloudflare({ viteEnvironment: { name: 'ssr' } }),
     tanstackStart(),
     viteReact()
   ]

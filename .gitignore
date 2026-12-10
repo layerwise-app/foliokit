@@ -18,3 +18,8 @@ dist
 /playwright-report/
 /blob-report/
 /playwright/.cache/
+.debug/
+
+# Generated at build time (see scripts/vite-foliokit-assets.ts)
+public/samples/
+public/pdfjs/
