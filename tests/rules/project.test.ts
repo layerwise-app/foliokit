@@ -25,6 +25,11 @@ describe('project rules', () => {
     expect(wrangler).not.toMatch(/"send_email"|"EMAIL"/);
   });
 
+  it('keeps the D1 binding named DB that Layerwise needs to recognize the project', () => {
+    const wrangler = read(join(root, 'wrangler.jsonc'));
+    expect(wrangler).toMatch(/"d1_databases"\s*:\s*\[\s*\{[^}]*"binding"\s*:\s*"DB"/);
+  });
+
   it('has no account routes', () => {
     for (const name of ['sign-in.tsx', 'sign-up.tsx', 'dashboard.tsx', 'forgot-password.tsx', 'api']) {
       expect(existsSync(join(root, 'src/routes', name)), name).toBe(false);

@@ -131,6 +131,14 @@ and copies pdf.js's font and CMap data to `public/pdfjs/`. Both folders are
 build output and are not committed. To regenerate by hand, run `pnpm samples`
 (or `node scripts/samples/generate.ts <folder>` to write elsewhere).
 
+## Required by Layerwise: the `DB` binding
+
+`wrangler.jsonc` declares a D1 database with the binding `DB`. **Keep it.**
+The Layerwise app uses it to recognize this project; without it, Layerwise
+treats the project as missing. Foliokit never reads or writes the database,
+and no file data is stored in it. A project-rule test (`tests/rules/`) fails if
+the binding is removed.
+
 ## How it's built
 
 - **TanStack Start** with server rendering, so every tool page, its how-to, and

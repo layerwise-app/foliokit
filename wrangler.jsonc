@@ -13,6 +13,7 @@
       "database_id": "local"
     }
   ]
-  // Foliokit has no database, storage, email, or secrets: every PDF is
-  // processed in the visitor's browser. The Worker only serves pages.
+  // Apart from that required binding, Foliokit has no database, storage,
+  // email, or secrets: every PDF is processed in the visitor's browser. The
+  // Worker only serves pages.
 }
