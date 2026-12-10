@@ -10,7 +10,7 @@ import { PageView } from '~/workspace/PageView';
 import { uid, useWorkspaceState, type SourceFile } from '~/workspace/store';
 import { usePageImage } from '~/workspace/thumbs';
 import type { ToolHook } from '~/workspace/ToolWorkspace';
-import { findFreeSpot, inkGrid, type InkGrid } from '../sign/free-space';
+import { inkGrid, placeStamp, type InkGrid } from '../sign/free-space';
 import { preloadSignatureFonts } from '../sign/signature-assets';
 import { SignaturePad } from '../sign/SignaturePad';
 import { Hint, InspectorIntro, readyFiles, sourceOf } from './shared';
@@ -275,20 +275,20 @@ export const useSign: ToolHook = ({ ws }) => {
 
   // Where the current page has text or art, so new stamps can avoid it.
   const pageImage = usePageImage(file?.id ?? null, page, 640, !!file);
-  const ink = useRef<{ key: string; grid: InkGrid | null } | null>(null);
+  const ink = useRef<{ key: string; grid: Promise<InkGrid | null> } | null>(null);
   useEffect(() => {
     if (!pageImage || !file) return;
-    const key = `${file.id}:${page}`;
-    let alive = true;
-    inkGrid(pageImage).then((grid) => {
-      if (alive) ink.current = { key, grid };
-    });
-    return () => {
-      alive = false;
-    };
+    ink.current = { key: `${file.id}:${page}`, grid: inkGrid(pageImage) };
   }, [pageImage, file?.id, page]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const place = (role: Placed['role'], content: { kind: 'asset'; asset: SignatureAsset } | { kind: 'text'; text: string; color: string }) => {
+  /** The current page's ink map, waiting briefly if it's still being read. */
+  const pageInk = async (): Promise<InkGrid | null> => {
+    if (ink.current?.key !== `${file?.id}:${page}`) return null;
+    const timeout = new Promise<null>((r) => setTimeout(() => r(null), 2000));
+    return Promise.race([ink.current.grid, timeout]);
+  };
+
+  const place = async (role: Placed['role'], content: { kind: 'asset'; asset: SignatureAsset } | { kind: 'text'; text: string; color: string }) => {
     let w: number;
     let h: number;
     if (content.kind === 'asset') {
@@ -314,13 +314,17 @@ export const useSign: ToolHook = ({ ws }) => {
       const bottom = Math.min(r.bottom, window.innerHeight - Math.max(48, bar));
       if (bottom > top) view = { top: (top - r.top) / r.height, bottom: (bottom - r.top) / r.height };
     }
-    const grid = ink.current?.key === `${file?.id}:${page}` ? ink.current.grid : null;
-    const taken = placed.filter((p) => p.pageIndex === page).map((p) => ({ x: p.x, y: p.y, w: p.w, h: p.h }));
-    const spot = findFreeSpot({ w, h }, { grid, taken, view });
-    const item = { id: uid('s'), pageIndex: page, x: spot.x, y: spot.y, w, h, role, ...content } as Placed;
-    setPlaced((list) => [...list, item]);
-    setSelectedId(item.id);
-    requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-placement-id="${item.id}"] > [role=group]`)?.focus());
+    const grid = await pageInk();
+    const id = uid('s');
+    const pageIndex = page;
+    // Measured against the latest list, so quick repeated clicks don't stack.
+    setPlaced((list) => {
+      const taken = list.filter((p) => p.pageIndex === pageIndex).map((p) => ({ x: p.x, y: p.y, w: p.w, h: p.h }));
+      const spot = placeStamp({ w, h }, { grid, taken, view });
+      return [...list, { id, pageIndex, ...spot, role, ...content } as Placed];
+    });
+    setSelectedId(id);
+    requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-placement-id="${id}"] > [role=group]`)?.focus());
   };
 
   const update = (id: string, patch: Partial<Placed>) => setPlaced((list) => list.map((p) => (p.id === id ? ({ ...p, ...patch } as Placed) : p)));

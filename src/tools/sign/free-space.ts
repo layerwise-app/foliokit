@@ -65,11 +65,20 @@ function overlap(a: Rect, b: Rect, pad: number): number {
 /**
  * The best top-left corner for a `w` × `h` stamp. `view` is the vertical range
  * of the page on screen (0..1); `taken` are stamps already on this page.
+ *
+ * Spots are ranked in tiers, and only within a tier does closeness to the
+ * view count:
+ *   0. blank, with about 18 pt of clear space around it, away from other stamps
+ *   1. blank, with at least about 6 pt of clear space around it
+ *   2. blank under the stamp itself, however tight
+ *   3. no blank spot fits: the emptiest spot, still not on other stamps
+ *   4. the page is full of stamps: the least overlap
+ * So a stamp never lands on text while any blank area on the page fits it.
  */
 export function findFreeSpot(
   size: { w: number; h: number },
   options: { grid?: InkGrid | null; taken?: Rect[]; view?: { top: number; bottom: number } }
-): { x: number; y: number } {
+): { x: number; y: number; tier: number } {
   const { w, h } = size;
   const taken = options.taken ?? [];
   const view = options.view ?? { top: 0, bottom: 1 };
@@ -77,21 +86,49 @@ export function findFreeSpot(
   const mx = Math.min(0.06, Math.max(0, (1 - w) / 2));
   const my = Math.min(0.04, Math.max(0, (1 - h) / 2));
   let best = { x: Math.max(0, 0.5 - w / 2), y: Math.min(1 - h, Math.max(0, preferY - h / 2)) };
+  let bestTier = 5;
   let bestCost = Infinity;
-  for (let y = my; y <= 1 - my - h + 1e-9; y += 0.01) {
-    for (let x = mx; x <= 1 - mx - w + 1e-9; x += 0.02) {
+  for (let y = my; y <= 1 - my - h + 1e-9; y += 0.005) {
+    for (let x = mx; x <= 1 - mx - w + 1e-9; x += 0.01) {
       const r = { x, y, w, h };
-      // Measured with a margin, so a stamp needs clear space around it too.
-      const ink = options.grid ? inkIn(options.grid, { x: x - 0.025, y: y - 0.015, w: w + 0.05, h: h + 0.03 }) : 0;
-      const hits = taken.reduce((s, t) => s + overlap(r, t, 0.01), 0);
+      const inkUnder = options.grid ? inkIn(options.grid, r) : 0;
+      // About 18 pt of clear space above and below, 15 pt to the sides.
+      const roomy = options.grid ? inkIn(options.grid, { x: x - 0.025, y: y - 0.022, w: w + 0.05, h: h + 0.044 }) : 0;
+      const clear = options.grid ? inkIn(options.grid, { x: x - 0.012, y: y - 0.008, w: w + 0.024, h: h + 0.016 }) : 0;
+      const near = taken.reduce((s, t) => s + overlap(r, t, 0.02), 0);
+      const hits = taken.reduce((s, t) => s + overlap(r, t, 0.005), 0);
+      const tier = hits > 0 ? 4 : inkUnder > 0 ? 3 : clear > 0 ? 2 : roomy > 0 || near > 0 ? 1 : 0;
       const offView = Math.max(0, view.top - y) + Math.max(0, y + h - view.bottom);
       const distance = Math.abs(y + h / 2 - preferY) + 0.5 * Math.abs(x + w / 2 - 0.5);
-      const cost = ink * 200 + hits * 400 + offView * 4 + distance;
-      if (cost < bestCost) {
+      const cost = (tier === 4 ? hits * 100 : tier === 3 ? inkUnder * 100 : 0) + offView * 4 + distance;
+      if (tier < bestTier || (tier === bestTier && cost < bestCost)) {
+        bestTier = tier;
         bestCost = cost;
         best = { x, y };
       }
     }
   }
-  return best;
+  return { ...best, tier: bestTier };
+}
+
+/**
+ * Places a stamp in blank space with room around it, at full size if it fits,
+ * else a little smaller (it can be resized after); then in a tight blank gap;
+ * and only when nothing blank fits even then, at full size in the emptiest spot.
+ */
+export function placeStamp(
+  size: { w: number; h: number },
+  options: Parameters<typeof findFreeSpot>[1]
+): Rect {
+  // Clear space at any of the sizes beats a tight gap at full size.
+  const tries = [1, 0.8, 0.65].map((scale) => {
+    const s = { w: size.w * scale, h: size.h * scale };
+    return { ...findFreeSpot(s, options), ...s };
+  });
+  for (const maxTier of [1, 2]) {
+    const fit = tries.find((t) => t.tier <= maxTier);
+    if (fit) return { x: fit.x, y: fit.y, w: fit.w, h: fit.h };
+  }
+  const spot = findFreeSpot(size, options);
+  return { x: spot.x, y: spot.y, ...size };
 }

@@ -14,6 +14,7 @@ import {
   type PDFField,
   type PDFFont
 } from '@cantoo/pdf-lib';
+import { fitMultiline } from './text-fit';
 import { silentContext, type JobContext } from './context';
 import { rectToVisualBox, visualFrame } from './geometry';
 import { openPdf, savePdf } from './load';
@@ -39,6 +40,8 @@ export type FormFieldInfo = {
   value: FieldValue;
   options: string[];
   multiline: boolean;
+  /** Text fields: the font size set in the PDF; 0 means automatic. */
+  fontSize: number | null;
   maxLength: number | null;
   readOnly: boolean;
   multiSelect: boolean;
@@ -133,6 +136,7 @@ export function describeForm(doc: PDFDocument): FormInfo {
     let value: FieldValue = '';
     let options: string[] = [];
     let multiline = false;
+    let fontSize: number | null = null;
     let maxLength: number | null = null;
     let multiSelect = false;
     let editable = false;
@@ -140,6 +144,12 @@ export function describeForm(doc: PDFDocument): FormInfo {
       value = field.getText() ?? '';
       multiline = field.isMultiline();
       maxLength = field.getMaxLength() ?? null;
+      // pdf-lib reads the first widget's /DA before the field's.
+      const tf = /(\d*\.\d+|\d+)[\0\t\n\f\r ]+Tf/;
+      const size = [field.acroField.getWidgets()[0]?.getDefaultAppearance(), field.acroField.getDefaultAppearance()]
+        .map((da) => da?.match(tf))
+        .find(Boolean);
+      fontSize = size ? Number(size[1]) : 0;
     } else if (field instanceof PDFCheckBox) {
       value = field.isChecked();
     } else if (field instanceof PDFRadioGroup) {
@@ -162,6 +172,7 @@ export function describeForm(doc: PDFDocument): FormInfo {
       value,
       options,
       multiline,
+      fontSize,
       maxLength,
       readOnly: field.isReadOnly(),
       multiSelect,
@@ -266,12 +277,7 @@ export function fitAutoSizedMultiline(fields: PDFField[], font: PDFFont) {
       const size = own ?? sizeIn(fieldDa);
       if (size !== undefined && size > 0) continue;
       const rect = widget.getRectangle();
-      const width = Math.max(1, rect.width - 4);
-      const height = Math.max(1, rect.height - 4);
-      let fit = 11;
-      for (; fit > 6; fit -= 0.5) {
-        if (wrapLines(text, font, fit, width) * fit * 1.2 <= height) break;
-      }
+      const fit = fitMultiline(text, rect, (t, size) => font.widthOfTextAtSize(t, size)).size;
       // Writes the size where pdf-lib will look for it, keeping font and colour.
       if (own !== undefined) widget.setDefaultAppearance(widgetDa!.replace(tf, `$1${fit}$3`));
       else if (fieldDa && sizeIn(fieldDa) !== undefined) widget.setDefaultAppearance(fieldDa.replace(tf, `$1${fit}$3`));
@@ -280,18 +286,3 @@ export function fitAutoSizedMultiline(fields: PDFField[], font: PDFFont) {
   }
 }
 
-function wrapLines(text: string, font: PDFFont, size: number, width: number): number {
-  let count = 0;
-  for (const paragraph of text.split(/\r\n|\r|\n/)) {
-    let line = '';
-    count++;
-    for (const word of paragraph.split(/\s+/).filter(Boolean)) {
-      const next = line ? `${line} ${word}` : word;
-      if (line && font.widthOfTextAtSize(next, size) > width) {
-        count++;
-        line = word;
-      } else line = next;
-    }
-  }
-  return Math.max(1, count);
-}

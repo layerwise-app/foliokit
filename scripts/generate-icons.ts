@@ -145,15 +145,20 @@ async function main() {
   );
 
   mkdirSync(join(pub, 'og'), { recursive: true });
-  await page.setViewportSize({ width: 1200, height: 630 });
+  // A page created at the card's exact size: resizing a page that was used
+  // for something else and screenshotting at once can repeat or crop the card.
+  const card = await browser.newPage({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 1 });
   const shots: [string, string, string][] = [
     ['home', `${config.tagline}.`, `${enabledTools().length} PDF tools. Merge, split, compress, sign, and more.`],
     ...enabledTools().map((id) => [id, catalog[id].heading, catalog[id].summary] as [string, string, string])
   ];
   for (const [name, heading, summary] of shots) {
-    await page.setContent(shareHtml(heading, summary));
-    await page.evaluate(() => document.fonts.ready);
-    writeFileSync(join(pub, 'og', `${name}.png`), await page.screenshot({ type: 'png' }));
+    await card.setContent(shareHtml(heading, summary));
+    await card.evaluate(async () => {
+      await document.fonts.ready;
+      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    });
+    writeFileSync(join(pub, 'og', `${name}.png`), await card.screenshot({ type: 'png', clip: { x: 0, y: 0, width: 1200, height: 630 } }));
   }
 
   await browser.close();

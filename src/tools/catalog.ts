@@ -52,7 +52,7 @@ export const catalog: Record<ToolId, ToolInfo> = {
     howTo: [
       'Drop two or more PDFs, or press ⌘O / Ctrl+O to choose them.',
       'Drag pages into the order you want. Each file has its own colored edge, so you can tell them apart.',
-      'Select Merge, then download the combined PDF.'
+      'Select Merge files, then download the combined PDF.'
     ],
     faqs: [
       {
@@ -81,7 +81,7 @@ export const catalog: Record<ToolId, ToolInfo> = {
     howTo: [
       'Drop a PDF to see every page.',
       'Type ranges like “1-3, 4, 7-end”, split every few pages, or make one file per page. The grid shows where each new file starts.',
-      'Select Split. One result downloads as a PDF; several download together as a ZIP.'
+      'Select Split into files. One result downloads as a PDF; several download together as a ZIP.'
     ],
     faqs: [
       {
@@ -139,7 +139,7 @@ export const catalog: Record<ToolId, ToolInfo> = {
     howTo: [
       'Drop a PDF. Foliokit measures what inside it can shrink.',
       'Move between Light, Balanced, and Strong to see the estimated size and saving for each.',
-      'Select Compress to get the real result, then download it.'
+      'Select Compress PDF to get the real result, then download it.'
     ],
     faqs: [
       {
@@ -168,7 +168,7 @@ export const catalog: Record<ToolId, ToolInfo> = {
     howTo: [
       'Drop a PDF.',
       'Pick PNG or JPEG and a resolution. Select pages in the grid to export only those.',
-      'Select Export. One image downloads directly; several come as a ZIP.'
+      'Select Export images. One image downloads directly; several come as a ZIP.'
     ],
     faqs: [
       {
@@ -197,7 +197,7 @@ export const catalog: Record<ToolId, ToolInfo> = {
     howTo: [
       'Drop images: JPEG, PNG, WebP, or HEIC where your browser can read it.',
       'Drag them into order and pick a page size, orientation, and margin. The grid previews each page.',
-      'Select Create PDF and download it.'
+      'Select Create PDF from images, then download the PDF.'
     ],
     faqs: [
       {
@@ -226,7 +226,7 @@ export const catalog: Record<ToolId, ToolInfo> = {
     howTo: [
       'Drop a PDF.',
       'Choose a position, start number, format, and size. Every thumbnail previews its number.',
-      'Select Add numbers and download the result.'
+      'Select Add page numbers, then download the result.'
     ],
     faqs: [
       {
@@ -284,7 +284,7 @@ export const catalog: Record<ToolId, ToolInfo> = {
     howTo: [
       'Drop the PDF you need to sign.',
       'Draw your signature, type it in a handwriting style, or drop an image. Add initials and the date if needed.',
-      'Place each one on the page, drag the corner to resize, then download the signed PDF.'
+      'Place each one on the page and drag the corner to resize, then select Download signed PDF.'
     ],
     faqs: [
       {
@@ -313,7 +313,7 @@ export const catalog: Record<ToolId, ToolInfo> = {
     howTo: [
       'Drop a PDF form. Foliokit lists every field it finds.',
       'Fill each field in the side panel; the field lights up on the page as you go.',
-      'Choose whether to flatten, then download the filled PDF.'
+      'Choose whether to flatten, then select Download filled PDF.'
     ],
     faqs: [
       {

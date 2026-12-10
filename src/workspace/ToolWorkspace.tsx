@@ -421,7 +421,8 @@ function EmptyState({
             {loadingSamples ? 'Loading samples…' : 'Try with sample files'}
           </Button>
         </div>
-        <p className='mt-5 text-[13px] text-ink-soft'>
+        {/* Dropping files and keyboard shortcuts need a desktop: hidden on touch layouts, in CSS so it never flashes. */}
+        <p className='mt-5 text-[13px] text-ink-soft max-lg:hidden pointer-coarse:hidden'>
           or drop {what} anywhere here · <kbd className='kbd'>{modKey}</kbd> <kbd className='kbd'>O</kbd>
         </p>
         <p className='num mt-8 text-[11px] text-ink-soft'>

@@ -5,6 +5,7 @@ import { isToolEnabled } from '~/foliokit.config';
 import { jobWorker } from '~/engine/client';
 import type { OutputFile } from '~/engine/pdf/context';
 import type { FieldValue, FormFieldInfo, FormInfo } from '~/engine/pdf/forms';
+import { AUTO_SIZE_MIN, fitMultiline, type Fit } from '~/engine/pdf/text-fit';
 import { usePersistentState } from '~/lib/device-store';
 import { cn } from '~/lib/utils';
 import { PageView } from '~/workspace/PageView';
@@ -13,6 +14,29 @@ import type { ToolHook } from '~/workspace/ToolWorkspace';
 import { Hint, InspectorIntro, readyFiles, sourceOf } from './shared';
 
 const domId = (i: number) => `form-field-${i}`;
+
+// Helvetica widths, as the PDF uses (Arial has the same metrics).
+let measureCtx: CanvasRenderingContext2D | null = null;
+function helvetica(text: string, size: number) {
+  measureCtx ??= document.createElement('canvas').getContext('2d');
+  if (!measureCtx) return text.length * size * 0.5;
+  measureCtx.font = `${size}px Helvetica, Arial, sans-serif`;
+  return measureCtx.measureText(text).width;
+}
+
+/** How a multi-line text field's value fits each of its boxes, in page points. */
+function fitField(field: FormFieldInfo, value: FieldValue, pages: { width: number; height: number }[]): Fit | null {
+  if (field.type !== 'text' || !field.multiline || typeof document === 'undefined') return null;
+  const text = String(value ?? '');
+  let worst: Fit | null = null;
+  for (const w of field.widgets) {
+    const page = pages[w.pageIndex];
+    if (!page) continue;
+    const fit = fitMultiline(text, { width: w.width * page.width, height: w.height * page.height }, helvetica, field.fontSize ?? 0);
+    if (!worst || (!fit.fits && worst.fits)) worst = fit;
+  }
+  return worst;
+}
 
 function FieldInput({ field, index, value, onChange, onFocus }: { field: FormFieldInfo; index: number; value: FieldValue; onChange: (v: FieldValue) => void; onFocus: () => void }) {
   const id = domId(index);
@@ -164,8 +188,11 @@ export const useFillForm: ToolHook = ({ ws }) => {
                   // Text size in page points, as in the saved PDF: up to 11 pt
                   // for multi-line fields, shrunk so every line fits.
                   const boxPt = w.height * pageInfo.height;
-                  const lineCount = Math.max(1, shown.split('\n').length);
-                  const pt = tick ? boxPt * 0.7 : multiline ? Math.max(6, Math.min(11, (boxPt - 4) / (lineCount * 1.2))) : Math.min(boxPt * 0.7, 12);
+                  const pt = tick
+                    ? boxPt * 0.7
+                    : multiline
+                      ? fitMultiline(shown, { width: w.width * pageInfo.width, height: boxPt }, helvetica, f.fontSize ?? 0).size
+                      : Math.min(boxPt * 0.7, 12);
                   return (
                     <button
                       key={`${f.name}-${k}`}
@@ -250,6 +277,16 @@ export const useFillForm: ToolHook = ({ ws }) => {
                       ) : null}
                       <FieldInput field={f} index={i} value={values[f.name]} onChange={(v) => setValues((s) => ({ ...s, [f.name]: v }))} onFocus={() => showOnPage(f.name)} />
                       {f.readOnly ? <p className='mt-1 text-[11px] text-ink-soft'>Read-only in this PDF.</p> : null}
+                      {(() => {
+                        const fit = file ? fitField(f, values[f.name], file.pages) : null;
+                        if (!fit || fit.fits) return null;
+                        return (
+                          <p id={`${domId(i)}-fit`} role='status' className='mt-1.5 text-[12px] leading-4 text-[#8f1d0b]'>
+                            Too long for its box: {fit.visibleLines} of {fit.lines} lines fit
+                            {f.fontSize ? ` at ${fit.size} pt` : `, even at ${AUTO_SIZE_MIN} pt`}. Shorten it, or the rest is cut off in the PDF.
+                          </p>
+                        );
+                      })()}
                     </div>
                   </Fragment>
                 );
