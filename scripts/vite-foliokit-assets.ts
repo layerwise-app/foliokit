@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Plugin } from 'vite';
 
@@ -28,11 +28,15 @@ function samplesHash(): string {
 async function ensureSamples(log: (msg: string) => void) {
   const stampFile = join(samplesOut, '.stamp');
   const hash = samplesHash();
-  if (existsSync(stampFile) && readFileSync(stampFile, 'utf8') === hash) return;
+  // The stamp holds the hash and the file names, so a deleted sample is rebuilt too.
+  if (existsSync(stampFile)) {
+    const [stamped, ...names] = readFileSync(stampFile, 'utf8').split('\n').filter(Boolean);
+    if (stamped === hash && names.length && names.every((n) => existsSync(join(samplesOut, n)))) return;
+  }
   const started = Date.now();
   const { generateSamples } = await import('./samples/generate.ts');
-  await generateSamples(samplesOut);
-  writeFileSync(stampFile, hash);
+  const written = await generateSamples(samplesOut);
+  writeFileSync(stampFile, [hash, ...written.map((p) => basename(p))].join('\n'));
   log(`Generated sample files in ${Date.now() - started} ms`);
 }
 

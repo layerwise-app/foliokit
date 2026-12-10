@@ -1,4 +1,3 @@
-/// <reference lib="webworker" />
 /**
  * The render worker: pdf.js parses and draws pages here, on an
  * OffscreenCanvas, so the page itself never blocks. pdf.js's own parser runs
@@ -7,6 +6,7 @@
 import * as pdfjs from 'pdfjs-dist';
 import * as pdfjsWorker from 'pdfjs-dist/build/pdf.worker.mjs';
 import { zipSync } from 'fflate';
+import { looksLikePdf } from '../pdf/errors';
 import {
   serializeError,
   watchWorkerNetwork,
@@ -15,7 +15,11 @@ import {
   type WorkerResponse
 } from '../protocol';
 
-declare const self: DedicatedWorkerGlobalScope;
+declare const self: {
+  postMessage(message: unknown, transfer?: Transferable[]): void;
+  onmessage: ((event: MessageEvent<WorkerRequest>) => void) | null;
+  fonts?: unknown;
+};
 (globalThis as unknown as { pdfjsWorker: unknown }).pdfjsWorker = pdfjsWorker;
 
 const post = (msg: WorkerResponse, transfer: Transferable[] = []) => self.postMessage(msg, transfer);
@@ -127,6 +131,11 @@ async function openDoc(docId: string, bytes: Uint8Array, password?: string): Pro
   await fontsReady;
   const existing = docs.get(docId);
   if (existing) await existing.task.destroy();
+  if (!looksLikePdf(bytes)) {
+    const err = new Error('not-pdf');
+    (err as Error & { code: string }).code = 'not-pdf';
+    throw err;
+  }
   const task = pdfjs.getDocument({
     data: bytes,
     password,
@@ -144,7 +153,8 @@ async function openDoc(docId: string, bytes: Uint8Array, password?: string): Pro
     wasmUrl: '/pdfjs/wasm/',
     isEvalSupported: false,
     enableXfa: false,
-    stopAtErrors: false
+    stopAtErrors: false,
+    verbosity: 0
   } as Parameters<typeof pdfjs.getDocument>[0]);
   let pdf: pdfjs.PDFDocumentProxy;
   try {

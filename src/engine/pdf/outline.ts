@@ -29,7 +29,6 @@ function decodeText(obj: PDFObject | undefined): string {
 
 /** Looks a key up in a name tree (/Kids and /Names arrays). */
 function lookupNameTree(
-  doc: PDFDocument,
   node: PDFDict | undefined,
   key: string,
   depth = 0
@@ -46,7 +45,7 @@ function lookupNameTree(
     for (let i = 0; i < kids.size(); i++) {
       const kid = kids.lookup(i);
       if (kid instanceof PDFDict) {
-        const found = lookupNameTree(doc, kid, key, depth + 1);
+        const found = lookupNameTree(kid, key, depth + 1);
         if (found) return found;
       }
     }
@@ -72,7 +71,7 @@ function resolveDestination(
       const names = catalog.lookup(N('Names'));
       if (names instanceof PDFDict) {
         const tree = names.lookup(N('Dests'));
-        if (tree instanceof PDFDict) target = lookupNameTree(doc, tree, key);
+        if (tree instanceof PDFDict) target = lookupNameTree(tree, key);
       }
     }
     resolved = target instanceof PDFRef ? ctx.lookup(target) : target;

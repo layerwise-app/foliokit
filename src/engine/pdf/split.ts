@@ -1,44 +1,11 @@
 import { PDFDocument } from '@cantoo/pdf-lib';
+
+export { planSplit, type SplitMode, type SplitPart } from './ranges';
 import { setProducer, type SourceInput } from './assemble';
 import { silentContext, type JobContext, type OutputFile } from './context';
-import { parseRanges } from './geometry';
+import { planSplit, type SplitMode } from './ranges';
 import { baseName, openPdf, savePdf } from './load';
 import { readOutline, remapOutline, writeOutline } from './outline';
-
-export type SplitMode =
-  | { mode: 'ranges'; ranges: string }
-  | { mode: 'every'; every: number }
-  | { mode: 'each' };
-
-export type SplitPart = { pages: number[]; label: string };
-
-function rangeLabel(pages: number[]): string {
-  const first = pages[0] + 1;
-  const last = pages[pages.length - 1] + 1;
-  return first === last ? `page ${first}` : `pages ${first}-${last}`;
-}
-
-/** Works out the files a split will make. Page indexes are zero-based. */
-export function planSplit(
-  split: SplitMode,
-  pageCount: number
-): { parts: SplitPart[]; error?: string } {
-  let groups: number[][] = [];
-  if (split.mode === 'ranges') {
-    const parsed = parseRanges(split.ranges, pageCount);
-    if (parsed.error) return { parts: [], error: parsed.error };
-    groups = parsed.ranges;
-  } else if (split.mode === 'every') {
-    const n = Math.floor(split.every);
-    if (!Number.isFinite(n) || n < 1) return { parts: [], error: 'Split every 1 page or more.' };
-    for (let i = 0; i < pageCount; i += n) {
-      groups.push(Array.from({ length: Math.min(n, pageCount - i) }, (_, k) => i + k));
-    }
-  } else {
-    groups = Array.from({ length: pageCount }, (_, i) => [i]);
-  }
-  return { parts: groups.map((pages) => ({ pages, label: rangeLabel(pages) })) };
-}
 
 export async function splitPdf(
   source: SourceInput,

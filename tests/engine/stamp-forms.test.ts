@@ -151,6 +151,8 @@ describe('fill form', () => {
     expect(byName['applicant.currentAddress'].multiline).toBe(true);
     expect(byName['move.pets'].type).toBe('radio');
     expect(byName['move.pets'].options).toEqual(['None', 'Cat', 'Dog', 'Other']);
+    // Each radio button is tied to the option it selects, by name.
+    expect(byName['move.pets'].widgets.map((x: { option?: string }) => x.option)).toEqual(['None', 'Cat', 'Dog', 'Other']);
     expect(byName['move.occupants'].type).toBe('dropdown');
     expect(byName['consent.creditCheck'].type).toBe('checkbox');
     const w = byName['applicant.fullName'].widgets[0];

@@ -2,16 +2,10 @@ import { PDFDocument, degrees } from '@cantoo/pdf-lib';
 import { setProducer } from './assemble';
 import { silentContext, type JobContext } from './context';
 import { savePdf } from './load';
+import { layoutImagePage, type ImagesToPdfOptions } from './layout';
 
-export type PageSizeOption = 'a4' | 'letter' | 'fit';
-export type OrientationOption = 'portrait' | 'landscape' | 'auto';
-export type MarginOption = 'none' | 'small' | 'large';
-
-export type ImagesToPdfOptions = {
-  pageSize: PageSizeOption;
-  orientation: OrientationOption;
-  margin: MarginOption;
-};
+export { layoutImagePage, MARGINS, PAGE_SIZES } from './layout';
+export type { ImagePageLayout, ImagesToPdfOptions, MarginOption, OrientationOption, PageSizeOption } from './layout';
 
 export type ImageInput = {
   name: string;
@@ -23,62 +17,6 @@ export type ImageInput = {
   /** Clockwise turn chosen by the visitor. */
   rotate: 0 | 90 | 180 | 270;
 };
-
-export const PAGE_SIZES = {
-  a4: { width: 595.28, height: 841.89, label: 'A4' },
-  letter: { width: 612, height: 792, label: 'Letter' }
-} as const;
-
-export const MARGINS: Record<MarginOption, number> = { none: 0, small: 18, large: 54 };
-
-export type ImagePageLayout = {
-  pageWidth: number;
-  pageHeight: number;
-  /** The image's displayed box on the page, origin bottom-left. */
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-};
-
-/** Page size and image box for one image; the preview uses the same math. */
-export function layoutImagePage(
-  image: { width: number; height: number; rotate: number },
-  options: ImagesToPdfOptions
-): ImagePageLayout {
-  const turned = image.rotate === 90 || image.rotate === 270;
-  const imgW = turned ? image.height : image.width;
-  const imgH = turned ? image.width : image.height;
-  const margin = MARGINS[options.margin];
-
-  let pageWidth: number;
-  let pageHeight: number;
-  if (options.pageSize === 'fit') {
-    // 96 px per inch, the usual screen density.
-    pageWidth = imgW * 0.75 + margin * 2;
-    pageHeight = imgH * 0.75 + margin * 2;
-  } else {
-    const base = PAGE_SIZES[options.pageSize];
-    const landscape =
-      options.orientation === 'landscape' || (options.orientation === 'auto' && imgW > imgH);
-    pageWidth = landscape ? base.height : base.width;
-    pageHeight = landscape ? base.width : base.height;
-  }
-
-  const boxW = pageWidth - margin * 2;
-  const boxH = pageHeight - margin * 2;
-  const scale = Math.min(boxW / imgW, boxH / imgH);
-  const width = imgW * scale;
-  const height = imgH * scale;
-  return {
-    pageWidth,
-    pageHeight,
-    x: margin + (boxW - width) / 2,
-    y: margin + (boxH - height) / 2,
-    width,
-    height
-  };
-}
 
 export async function imagesToPdf(
   images: ImageInput[],

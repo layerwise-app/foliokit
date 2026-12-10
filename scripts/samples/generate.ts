@@ -73,7 +73,7 @@ const LEASE_SECTIONS: { title: string; body: string[] }[] = [
   {
     title: '2. Premises',
     body: [
-      'Landlord rents to Tenant the house at 14 Larkspur Lane, Port Alder (the “Premises”), including the attached garage, the rear garden, and the appliances listed in Schedule A: refrigerator, range, dishwasher, washer, and dryer.',
+      'Landlord rents to Tenant the house at 14 Larkspur Lane, Port Alder (the “Premises”), including the attached garage, the rear garden, and the appliances listed in Schedule C: refrigerator, range, dishwasher, washer, and dryer.',
       'Tenant has inspected the Premises and accepts them in their present condition, except for items noted on the move-in checklist signed by both parties.'
     ]
   },
@@ -223,13 +223,49 @@ async function makeLease(): Promise<Uint8Array> {
     y -= 10;
   }
 
-  // Signature page.
-  while (pages.length < 5) {
+  // Schedules fill the pages between the terms and the signature page.
+  const newPage = (title: string) => {
     page = doc.addPage([W, H]);
     pages.push(page);
     header(page);
     footer(page);
+    bookmarks.push({ title, page: page.ref, children: [] });
+    y = H - 110;
+    page.drawText(title, { x: M, y, size: 16, font: sansBold, color: INK });
+    y -= 30;
+  };
+  const row = (cells: string[], xs: number[], bold = false) => {
+    cells.forEach((c, i) => page.drawText(c, { x: M + xs[i], y, size: 10, font: bold ? sansBold : serif, color: INK }));
+    y -= 8;
+    page.drawLine({ start: { x: M, y }, end: { x: W - M, y }, thickness: 0.4, color: RULE });
+    y -= 14;
+  };
+
+  newPage('Schedule A — Rent schedule');
+  for (const line of wrap('Rent is due on the first day of each month. Payments received after the fifth day carry a $75 late fee.', serif, 11, textWidth)) {
+    page.drawText(line, { x: M, y, size: 11, font: serif, color: INK });
+    y -= 15;
   }
+  y -= 14;
+  const months = ['April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December', 'January', 'February', 'March'];
+  row(['Payment', 'Due date', 'Rent', 'Paid on', 'Received by'], [0, 70, 210, 290, 380], true);
+  months.forEach((m, i) => row([String(i + 1), `${m} 1, ${i < 9 ? 2026 : 2027}`, '$2,195.00', '__________', '______________'], [0, 70, 210, 290, 380]));
+
+  newPage('Schedule B — Move-in checklist');
+  for (const line of wrap('Tenant and Landlord walk through the home together on move-in day and note the condition of each item. Use G for good, F for fair, and P for poor.', serif, 11, textWidth)) {
+    page.drawText(line, { x: M, y, size: 11, font: serif, color: INK });
+    y -= 15;
+  }
+  y -= 14;
+  row(['Room', 'Item', 'Condition', 'Notes'], [0, 110, 260, 330], true);
+  const checklist: [string, string][] = [
+    ['Entry', 'Door, locks, and keys'], ['Entry', 'Floor and walls'], ['Living room', 'Windows and screens'], ['Living room', 'Carpet'],
+    ['Kitchen', 'Range and oven'], ['Kitchen', 'Refrigerator'], ['Kitchen', 'Sink and faucet'], ['Bedroom 1', 'Closet doors'],
+    ['Bedroom 2', 'Ceiling fan'], ['Bathroom', 'Tub and shower'], ['Bathroom', 'Toilet'], ['Garage', 'Door opener'], ['Garden', 'Fence and gate']
+  ];
+  for (const [room, item] of checklist) row([room, item, 'G  F  P', '______________________'], [0, 110, 260, 330]);
+
+  // Signature page.
   page = doc.addPage([W, H]);
   pages.push(page);
   header(page);
@@ -260,7 +296,7 @@ async function makeLease(): Promise<Uint8Array> {
   sigBlock('Tenant', 'Robin Okafor');
 
   y -= 10;
-  page.drawText('Schedule A — Appliances', { x: M, y, size: 11.5, font: sansBold, color: INK });
+  page.drawText('Schedule C — Appliances', { x: M, y, size: 11.5, font: sansBold, color: INK });
   y -= 20;
   for (const item of ['Refrigerator (stainless, 2022)', 'Gas range and oven', 'Dishwasher', 'Front-load washer and dryer', 'Garage door opener, 2 remotes']) {
     page.drawText(`·  ${item}`, { x: M, y, size: 11, font: serif, color: INK });

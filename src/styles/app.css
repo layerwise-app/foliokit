@@ -1,9 +1,6 @@
 @import 'tailwindcss' source('../');
-@import 'tw-animate-css';
-@import 'shadcn/tailwind.css';
 @import './design-system.css';
 
-@custom-variant dark (&:is(.dark *));
 
 @layer base {
   *,
@@ -11,94 +8,66 @@
   ::before,
   ::backdrop,
   ::file-selector-button {
-    border-color: var(--color-gray-200, currentcolor);
+    border-color: var(--color-border, currentcolor);
   }
-  * {
-    @apply border-border outline-ring/50;
+  html {
+    color-scheme: light;
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
   }
   body {
     @apply bg-background text-foreground;
     font-size: var(--font-size, 1rem);
     font-weight: var(--font-weight-body, 400);
     letter-spacing: var(--letter-spacing);
+    font-feature-settings: 'ss01', 'cv11';
   }
   h1,
   h2,
   h3,
-  h4,
-  h5,
-  h6 {
-    font-weight: var(--font-weight-heading, 600);
+  h4 {
+    font-weight: var(--font-weight-heading, 560);
+    letter-spacing: -0.022em;
   }
-  html {
-    @apply font-sans;
-  }
-}
-
-@layer base {
-  html {
-    color-scheme: light dark;
+  ::selection {
+    background: color-mix(in oklab, var(--fk-signal) 30%, white);
   }
 
-  .using-mouse * {
-    outline: none !important;
+  /* One focus style everywhere: a crisp signal ring, keyboard only. */
+  :focus-visible {
+    outline: 2px solid var(--fk-signal);
+    outline-offset: 2px;
+  }
+  :focus:not(:focus-visible) {
+    outline: none;
   }
 }
 
 @theme inline {
   --font-heading: var(--font-display);
   --font-sans: var(--font-body);
-  --font-mono: var(--font-code, ui-monospace, SFMono-Regular, Menlo, monospace);
+  --font-mono: var(--font-code);
   --tracking-tighter: calc(var(--letter-spacing, 0em) - 0.05em);
   --tracking-tight: calc(var(--letter-spacing, 0em) - 0.025em);
   --tracking-normal: var(--letter-spacing, 0em);
   --tracking-wide: calc(var(--letter-spacing, 0em) + 0.025em);
   --tracking-wider: calc(var(--letter-spacing, 0em) + 0.05em);
   --tracking-widest: calc(var(--letter-spacing, 0em) + 0.1em);
-  --text-xs: calc(var(--font-size, 1rem) * 0.75);
-  --text-sm: calc(var(--font-size, 1rem) * 0.875);
-  --text-base: var(--font-size, 1rem);
-  --text-lg: calc(var(--font-size, 1rem) * 1.125);
-  --text-xl: calc(var(--font-size, 1rem) * 1.25);
-  --text-2xl: calc(var(--font-size, 1rem) * 1.5);
-  --text-3xl: calc(var(--font-size, 1rem) * 1.875);
-  --text-4xl: calc(var(--font-size, 1rem) * 2.25);
-  --text-5xl: calc(var(--font-size, 1rem) * 3);
-  --text-6xl: calc(var(--font-size, 1rem) * 3.75);
-  --text-7xl: calc(var(--font-size, 1rem) * 4.5);
-  --text-8xl: calc(var(--font-size, 1rem) * 6);
-  --text-9xl: calc(var(--font-size, 1rem) * 8);
   --font-weight-normal: var(--font-weight-body, 400);
-  --font-weight-semibold: var(--font-weight-heading, 600);
-  --font-weight-bold: max(700, var(--font-weight-heading, 600));
-  --shadow-2xs: var(--shadow-2xs, 0 1px rgb(0 0 0 / 0.05));
-  --shadow-xs: var(--shadow-xs, 0 1px 2px 0 rgb(0 0 0 / 0.05));
-  --shadow-sm: var(
-    --shadow-sm,
-    0 1px 3px 0 rgb(0 0 0 / 0.1),
-    0 1px 2px -1px rgb(0 0 0 / 0.1)
-  );
-  --shadow: var(
-    --shadow,
-    0 1px 3px 0 rgb(0 0 0 / 0.1),
-    0 1px 2px -1px rgb(0 0 0 / 0.1)
-  );
-  --shadow-md: var(
-    --shadow-md,
-    0 4px 6px -1px rgb(0 0 0 / 0.1),
-    0 2px 4px -2px rgb(0 0 0 / 0.1)
-  );
-  --shadow-lg: var(
-    --shadow-lg,
-    0 10px 15px -3px rgb(0 0 0 / 0.1),
-    0 4px 6px -4px rgb(0 0 0 / 0.1)
-  );
-  --shadow-xl: var(
-    --shadow-xl,
-    0 20px 25px -5px rgb(0 0 0 / 0.1),
-    0 8px 10px -6px rgb(0 0 0 / 0.1)
-  );
-  --shadow-2xl: var(--shadow-2xl, 0 25px 50px -12px rgb(0 0 0 / 0.25));
+  --font-weight-medium: 500;
+  --font-weight-semibold: var(--font-weight-heading, 560);
+  --font-weight-bold: 650;
+  --shadow-sheet: var(--shadow-sheet);
+  --shadow-lifted: var(--shadow-lifted);
+  --shadow-panel: var(--shadow-panel);
+  --color-ink: var(--fk-ink);
+  --color-ink-soft: var(--fk-ink-soft);
+  --color-canvas: var(--fk-canvas);
+  --color-paper: var(--fk-paper);
+  --color-line: var(--fk-line);
+  --color-signal: var(--fk-signal);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -135,6 +104,51 @@
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) * 1.4);
   --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+@layer components {
+  /* Numbers that change (sizes, counts) keep their width. */
+  .num {
+    font-family: var(--font-code);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+  }
+
+  .kbd {
+    display: inline-flex;
+    min-width: 1.35rem;
+    height: 1.35rem;
+    align-items: center;
+    justify-content: center;
+    padding: 0 0.3rem;
+    border-radius: 0.25rem;
+    border: 1px solid var(--fk-line);
+    border-bottom-width: 2px;
+    background: var(--fk-paper);
+    font-family: var(--font-code);
+    font-size: 0.6875rem;
+    line-height: 1;
+    color: var(--fk-ink);
+  }
+
+  .sheet {
+    background: var(--fk-paper);
+    box-shadow: var(--shadow-sheet);
+  }
+
+  /* Quick turn for rotated pages. */
+  .turn {
+    transition: transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

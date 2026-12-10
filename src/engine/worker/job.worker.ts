@@ -1,4 +1,3 @@
-/// <reference lib="webworker" />
 /**
  * The job worker: every PDF this app writes is built here with pdf-lib, off
  * the main thread. Jobs report progress and stop at the next checkpoint when
@@ -30,7 +29,11 @@ import {
 } from '../protocol';
 import { browserCodec } from './browser-codec';
 
-declare const self: DedicatedWorkerGlobalScope;
+declare const self: {
+  postMessage(message: unknown, transfer?: Transferable[]): void;
+  onmessage: ((event: MessageEvent<WorkerRequest>) => void) | null;
+  fonts?: unknown;
+};
 const post = (msg: WorkerResponse, transfer: Transferable[] = []) => self.postMessage(msg, transfer);
 watchWorkerNetwork(post);
 

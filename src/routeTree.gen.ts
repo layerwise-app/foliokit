@@ -10,12 +10,57 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AddPageNumbersRouteImport } from './routes/add-page-numbers'
+import { Route as CompressPdfRouteImport } from './routes/compress-pdf'
+import { Route as FillPdfFormRouteImport } from './routes/fill-pdf-form'
+import { Route as ImagesToPdfRouteImport } from './routes/images-to-pdf'
+import { Route as MergePdfRouteImport } from './routes/merge-pdf'
+import { Route as OrganizePdfRouteImport } from './routes/organize-pdf'
+import { Route as PdfToImagesRouteImport } from './routes/pdf-to-images'
 import { Route as RobotsDottxtRouteImport } from './routes/robots[.]txt'
+import { Route as SignPdfRouteImport } from './routes/sign-pdf'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as SplitPdfRouteImport } from './routes/split-pdf'
+import { Route as WatermarkPdfRouteImport } from './routes/watermark-pdf'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AddPageNumbersRoute = AddPageNumbersRouteImport.update({
+  id: '/add-page-numbers',
+  path: '/add-page-numbers',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CompressPdfRoute = CompressPdfRouteImport.update({
+  id: '/compress-pdf',
+  path: '/compress-pdf',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FillPdfFormRoute = FillPdfFormRouteImport.update({
+  id: '/fill-pdf-form',
+  path: '/fill-pdf-form',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ImagesToPdfRoute = ImagesToPdfRouteImport.update({
+  id: '/images-to-pdf',
+  path: '/images-to-pdf',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MergePdfRoute = MergePdfRouteImport.update({
+  id: '/merge-pdf',
+  path: '/merge-pdf',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OrganizePdfRoute = OrganizePdfRouteImport.update({
+  id: '/organize-pdf',
+  path: '/organize-pdf',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PdfToImagesRoute = PdfToImagesRouteImport.update({
+  id: '/pdf-to-images',
+  path: '/pdf-to-images',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RobotsDottxtRoute = RobotsDottxtRouteImport.update({
@@ -23,40 +68,135 @@ const RobotsDottxtRoute = RobotsDottxtRouteImport.update({
   path: '/robots.txt',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SignPdfRoute = SignPdfRouteImport.update({
+  id: '/sign-pdf',
+  path: '/sign-pdf',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   id: '/sitemap.xml',
   path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SplitPdfRoute = SplitPdfRouteImport.update({
+  id: '/split-pdf',
+  path: '/split-pdf',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WatermarkPdfRoute = WatermarkPdfRouteImport.update({
+  id: '/watermark-pdf',
+  path: '/watermark-pdf',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/add-page-numbers': typeof AddPageNumbersRoute
+  '/compress-pdf': typeof CompressPdfRoute
+  '/fill-pdf-form': typeof FillPdfFormRoute
+  '/images-to-pdf': typeof ImagesToPdfRoute
+  '/merge-pdf': typeof MergePdfRoute
+  '/organize-pdf': typeof OrganizePdfRoute
+  '/pdf-to-images': typeof PdfToImagesRoute
   '/robots.txt': typeof RobotsDottxtRoute
+  '/sign-pdf': typeof SignPdfRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/split-pdf': typeof SplitPdfRoute
+  '/watermark-pdf': typeof WatermarkPdfRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/add-page-numbers': typeof AddPageNumbersRoute
+  '/compress-pdf': typeof CompressPdfRoute
+  '/fill-pdf-form': typeof FillPdfFormRoute
+  '/images-to-pdf': typeof ImagesToPdfRoute
+  '/merge-pdf': typeof MergePdfRoute
+  '/organize-pdf': typeof OrganizePdfRoute
+  '/pdf-to-images': typeof PdfToImagesRoute
   '/robots.txt': typeof RobotsDottxtRoute
+  '/sign-pdf': typeof SignPdfRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/split-pdf': typeof SplitPdfRoute
+  '/watermark-pdf': typeof WatermarkPdfRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/add-page-numbers': typeof AddPageNumbersRoute
+  '/compress-pdf': typeof CompressPdfRoute
+  '/fill-pdf-form': typeof FillPdfFormRoute
+  '/images-to-pdf': typeof ImagesToPdfRoute
+  '/merge-pdf': typeof MergePdfRoute
+  '/organize-pdf': typeof OrganizePdfRoute
+  '/pdf-to-images': typeof PdfToImagesRoute
   '/robots.txt': typeof RobotsDottxtRoute
+  '/sign-pdf': typeof SignPdfRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/split-pdf': typeof SplitPdfRoute
+  '/watermark-pdf': typeof WatermarkPdfRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/robots.txt' | '/sitemap.xml'
+  fullPaths:
+    | '/'
+    | '/add-page-numbers'
+    | '/compress-pdf'
+    | '/fill-pdf-form'
+    | '/images-to-pdf'
+    | '/merge-pdf'
+    | '/organize-pdf'
+    | '/pdf-to-images'
+    | '/robots.txt'
+    | '/sign-pdf'
+    | '/sitemap.xml'
+    | '/split-pdf'
+    | '/watermark-pdf'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/robots.txt' | '/sitemap.xml'
-  id: '__root__' | '/' | '/robots.txt' | '/sitemap.xml'
+  to:
+    | '/'
+    | '/add-page-numbers'
+    | '/compress-pdf'
+    | '/fill-pdf-form'
+    | '/images-to-pdf'
+    | '/merge-pdf'
+    | '/organize-pdf'
+    | '/pdf-to-images'
+    | '/robots.txt'
+    | '/sign-pdf'
+    | '/sitemap.xml'
+    | '/split-pdf'
+    | '/watermark-pdf'
+  id:
+    | '__root__'
+    | '/'
+    | '/add-page-numbers'
+    | '/compress-pdf'
+    | '/fill-pdf-form'
+    | '/images-to-pdf'
+    | '/merge-pdf'
+    | '/organize-pdf'
+    | '/pdf-to-images'
+    | '/robots.txt'
+    | '/sign-pdf'
+    | '/sitemap.xml'
+    | '/split-pdf'
+    | '/watermark-pdf'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AddPageNumbersRoute: typeof AddPageNumbersRoute
+  CompressPdfRoute: typeof CompressPdfRoute
+  FillPdfFormRoute: typeof FillPdfFormRoute
+  ImagesToPdfRoute: typeof ImagesToPdfRoute
+  MergePdfRoute: typeof MergePdfRoute
+  OrganizePdfRoute: typeof OrganizePdfRoute
+  PdfToImagesRoute: typeof PdfToImagesRoute
   RobotsDottxtRoute: typeof RobotsDottxtRoute
+  SignPdfRoute: typeof SignPdfRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  SplitPdfRoute: typeof SplitPdfRoute
+  WatermarkPdfRoute: typeof WatermarkPdfRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -68,11 +208,67 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/add-page-numbers': {
+      id: '/add-page-numbers'
+      path: '/add-page-numbers'
+      fullPath: '/add-page-numbers'
+      preLoaderRoute: typeof AddPageNumbersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/compress-pdf': {
+      id: '/compress-pdf'
+      path: '/compress-pdf'
+      fullPath: '/compress-pdf'
+      preLoaderRoute: typeof CompressPdfRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/fill-pdf-form': {
+      id: '/fill-pdf-form'
+      path: '/fill-pdf-form'
+      fullPath: '/fill-pdf-form'
+      preLoaderRoute: typeof FillPdfFormRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/images-to-pdf': {
+      id: '/images-to-pdf'
+      path: '/images-to-pdf'
+      fullPath: '/images-to-pdf'
+      preLoaderRoute: typeof ImagesToPdfRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/merge-pdf': {
+      id: '/merge-pdf'
+      path: '/merge-pdf'
+      fullPath: '/merge-pdf'
+      preLoaderRoute: typeof MergePdfRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/organize-pdf': {
+      id: '/organize-pdf'
+      path: '/organize-pdf'
+      fullPath: '/organize-pdf'
+      preLoaderRoute: typeof OrganizePdfRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pdf-to-images': {
+      id: '/pdf-to-images'
+      path: '/pdf-to-images'
+      fullPath: '/pdf-to-images'
+      preLoaderRoute: typeof PdfToImagesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/robots.txt': {
       id: '/robots.txt'
       path: '/robots.txt'
       fullPath: '/robots.txt'
       preLoaderRoute: typeof RobotsDottxtRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sign-pdf': {
+      id: '/sign-pdf'
+      path: '/sign-pdf'
+      fullPath: '/sign-pdf'
+      preLoaderRoute: typeof SignPdfRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sitemap.xml': {
@@ -82,13 +278,37 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/split-pdf': {
+      id: '/split-pdf'
+      path: '/split-pdf'
+      fullPath: '/split-pdf'
+      preLoaderRoute: typeof SplitPdfRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/watermark-pdf': {
+      id: '/watermark-pdf'
+      path: '/watermark-pdf'
+      fullPath: '/watermark-pdf'
+      preLoaderRoute: typeof WatermarkPdfRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AddPageNumbersRoute: AddPageNumbersRoute,
+  CompressPdfRoute: CompressPdfRoute,
+  FillPdfFormRoute: FillPdfFormRoute,
+  ImagesToPdfRoute: ImagesToPdfRoute,
+  MergePdfRoute: MergePdfRoute,
+  OrganizePdfRoute: OrganizePdfRoute,
+  PdfToImagesRoute: PdfToImagesRoute,
   RobotsDottxtRoute: RobotsDottxtRoute,
+  SignPdfRoute: SignPdfRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
+  SplitPdfRoute: SplitPdfRoute,
+  WatermarkPdfRoute: WatermarkPdfRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

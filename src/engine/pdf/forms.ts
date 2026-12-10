@@ -114,14 +114,17 @@ export function describeForm(doc: PDFDocument): FormInfo {
     const type = fieldType(field);
     if (type === 'other') continue;
     const widgets: FieldWidget[] = [];
-    for (const widget of field.acroField.getWidgets()) {
+    // With an /Opt array, widgets' on-states are indexes ("0", "1"…) into it.
+    const radioOptions = field instanceof PDFRadioGroup ? field.getOptions() : [];
+    const allWidgets = field.acroField.getWidgets();
+    for (const [w, widget] of allWidgets.entries()) {
       const pageIndex = widgetPage(doc, widget.dict, pageRefs);
       if (pageIndex < 0) continue;
       const box = rectToVisualBox(visualFrame(pages[pageIndex]), widget.getRectangle());
       const entry: FieldWidget = { pageIndex, ...box };
       if (type === 'radio') {
-        const on = widget.getOnValue();
-        if (on) entry.option = on.decodeText();
+        const on = widget.getOnValue()?.decodeText();
+        if (on !== undefined) entry.option = radioOptions.includes(on) ? on : (radioOptions[Number(on)] ?? radioOptions[w] ?? on);
       }
       widgets.push(entry);
     }

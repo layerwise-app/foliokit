@@ -1,6 +1,8 @@
 {
-  "name": "",
-  "short_name": "",
+  "name": "Foliokit",
+  "short_name": "Foliokit",
+  "description": "Merge, split, organize, compress, convert, number, watermark, sign, and fill PDFs in your browser. Files are never uploaded and there is no account.",
+  "start_url": "/",
   "icons": [
     {
       "src": "/android-chrome-192x192.png",
@@ -13,7 +15,7 @@
       "type": "image/png"
     }
   ],
-  "theme_color": "#ffffff",
-  "background_color": "#ffffff",
+  "theme_color": "#ECECE8",
+  "background_color": "#ECECE8",
   "display": "standalone"
 }

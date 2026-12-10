@@ -1,5 +1,7 @@
 import { degrees, type PDFPage } from '@cantoo/pdf-lib';
 
+export { parsePageSelection, parseRanges } from './ranges';
+
 /**
  * Pages are drawn in "visual" coordinates: the page as a viewer shows it,
  * after its /Rotate, with the origin at the bottom left. These helpers map
@@ -65,72 +67,6 @@ export function rotateVector(dx: number, dy: number, angle: number) {
   const cos = Math.cos(rad);
   const sin = Math.sin(rad);
   return { x: dx * cos - dy * sin, y: dx * sin + dy * cos };
-}
-
-/** Parses "1-3, 5, 8-end" into zero-based page indexes, sorted, unique. */
-export function parsePageSelection(
-  input: string,
-  pageCount: number
-): { pages: number[]; error?: string } {
-  const result = parseRanges(input, pageCount);
-  if (result.error) return { pages: [], error: result.error };
-  const set = new Set<number>();
-  for (const range of result.ranges) for (const p of range) set.add(p);
-  return { pages: [...set].sort((a, b) => a - b) };
-}
-
-/**
- * Parses ranges like "1-3, 4, 7-end" (one-based, inclusive) into groups of
- * zero-based page indexes. "end" means the last page; "7-" is "7-end".
- */
-export function parseRanges(
-  input: string,
-  pageCount: number
-): { ranges: number[][]; error?: string } {
-  const parts = input
-    .split(/[,;\n]+/)
-    .map((p) => p.trim())
-    .filter(Boolean);
-  if (parts.length === 0) return { ranges: [], error: 'Type at least one page or range.' };
-
-  const resolve = (token: string): number | null => {
-    const t = token.trim().toLowerCase();
-    if (t === 'end' || t === 'last') return pageCount;
-    if (!/^\d+$/.test(t)) return null;
-    return Number(t);
-  };
-
-  const ranges: number[][] = [];
-  for (const part of parts) {
-    const match = part.match(/^([^-–—]+?)?\s*[-–—]\s*([^-–—]+)?$/);
-    let start: number | null;
-    let end: number | null;
-    if (match) {
-      start = match[1] ? resolve(match[1]) : 1;
-      end = match[2] ? resolve(match[2]) : pageCount;
-    } else {
-      start = end = resolve(part);
-    }
-    if (start === null || end === null) {
-      return { ranges: [], error: `“${part}” isn’t a page or range.` };
-    }
-    if (start < 1 || end < 1) {
-      return { ranges: [], error: 'Pages start at 1.' };
-    }
-    if (start > pageCount || end > pageCount) {
-      return {
-        ranges: [],
-        error: `“${part}” goes past the last page (${pageCount}).`
-      };
-    }
-    if (start > end) {
-      return { ranges: [], error: `“${part}” runs backwards.` };
-    }
-    const range: number[] = [];
-    for (let p = start; p <= end; p++) range.push(p - 1);
-    ranges.push(range);
-  }
-  return { ranges };
 }
 
 /** Maps a user-space point to visual coordinates (origin bottom-left). */

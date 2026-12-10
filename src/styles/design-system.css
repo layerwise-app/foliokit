@@ -1,84 +1,75 @@
 /*
- * Design system: colors, fonts, spacing, radius, and shadows for this project.
- * Managed by Layerwise when the project uses a team design system; updates
- * replace this file. Put project-specific overrides in app.css.
+ * Foliokit design tokens. Brand colors come from `src/foliokit.config.ts`
+ * (the root route writes them as --fk-* variables); everything else maps
+ * from those. Fonts are self-hosted through Fontsource.
  */
 
-@import '@fontsource-variable/outfit';
+@import '@fontsource-variable/geist';
+@import '@fontsource-variable/geist-mono';
 
 :root {
-  --font-body: 'Outfit Variable', sans-serif;
-  --font-display: 'Outfit Variable', sans-serif;
-  --font-code: ui-monospace, SFMono-Regular, Menlo, monospace;
+  /* Fallbacks; the root route overrides these from the config. */
+  --fk-canvas: #ecece8;
+  --fk-paper: #ffffff;
+  --fk-ink: #111110;
+  --fk-ink-soft: #55554e;
+  --fk-line: #d6d6cf;
+  --fk-signal: #ff4a1c;
+  --fk-font: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+  --fk-mono: 'Geist Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --font-body: var(--fk-font);
+  --font-display: var(--fk-font);
+  --font-code: var(--fk-mono);
   --font-size: 1rem;
   --font-weight-body: 400;
-  --font-weight-heading: 600;
-  --letter-spacing: 0em;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(50% 0.134 242.749);
-  --primary-foreground: #fff;
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --spacing: 0.25rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(50% 0.134 242.749);
-  --sidebar-primary-foreground: #fff;
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
-}
+  --font-weight-heading: 560;
+  --letter-spacing: -0.006em;
 
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(74.6% 0.16 232.661);
-  --primary-foreground: oklch(29.3% 0.066 243.157);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(74.6% 0.16 232.661);
-  --sidebar-primary-foreground: oklch(29.3% 0.066 243.157);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  --background: var(--fk-canvas);
+  --foreground: var(--fk-ink);
+  --card: var(--fk-paper);
+  --card-foreground: var(--fk-ink);
+  --popover: var(--fk-paper);
+  --popover-foreground: var(--fk-ink);
+  --primary: var(--fk-signal);
+  --primary-foreground: var(--fk-ink);
+  --secondary: color-mix(in oklab, var(--fk-canvas) 70%, var(--fk-ink) 6%);
+  --secondary-foreground: var(--fk-ink);
+  --muted: color-mix(in oklab, var(--fk-canvas) 92%, var(--fk-ink));
+  --muted-foreground: var(--fk-ink-soft);
+  --accent: color-mix(in oklab, var(--fk-paper) 90%, var(--fk-ink));
+  --accent-foreground: var(--fk-ink);
+  --destructive: #c42b12;
+  --border: var(--fk-line);
+  --input: color-mix(in oklab, var(--fk-line) 80%, var(--fk-ink));
+  --ring: var(--fk-signal);
+  --chart-1: var(--fk-ink);
+  --chart-2: var(--fk-ink-soft);
+  --chart-3: var(--fk-line);
+  --chart-4: var(--fk-canvas);
+  --chart-5: var(--fk-signal);
+  --radius: 0.375rem;
+  --spacing: 0.25rem;
+  --sidebar: var(--fk-paper);
+  --sidebar-foreground: var(--fk-ink);
+  --sidebar-primary: var(--fk-signal);
+  --sidebar-primary-foreground: var(--fk-ink);
+  --sidebar-accent: var(--accent);
+  --sidebar-accent-foreground: var(--fk-ink);
+  --sidebar-border: var(--fk-line);
+  --sidebar-ring: var(--fk-signal);
+
+  /* A sheet of paper resting on the canvas. */
+  --shadow-sheet:
+    0 0 0 1px rgb(17 17 16 / 0.07),
+    0 1px 1px rgb(17 17 16 / 0.05),
+    0 2px 4px rgb(17 17 16 / 0.05),
+    0 10px 20px -10px rgb(17 17 16 / 0.22);
+  /* Lifted while dragging. */
+  --shadow-lifted:
+    0 0 0 1px rgb(17 17 16 / 0.08),
+    0 6px 10px rgb(17 17 16 / 0.08),
+    0 24px 40px -12px rgb(17 17 16 / 0.35);
+  --shadow-panel: 0 0 0 1px rgb(17 17 16 / 0.06), 0 8px 28px -8px rgb(17 17 16 / 0.18);
 }

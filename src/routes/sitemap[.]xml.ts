@@ -1,13 +1,12 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { sitemapPaths, siteUrl } from '~/lib/site';
 
-// Lists `sitemapPaths`. Pages built from data, like one per product, can be
-// added here by querying the database for their paths.
+// Lists the home page and every tool that isn't hidden in the config.
 export const Route = createFileRoute('/sitemap.xml')({
   server: {
     handlers: {
       GET: () => {
-        const urls = sitemapPaths
+        const urls = sitemapPaths()
           .map((path) => `  <url><loc>${escapeXml(siteUrl(path))}</loc></url>`)
           .join('\n');
         return new Response(

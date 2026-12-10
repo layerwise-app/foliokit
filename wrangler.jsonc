@@ -3,7 +3,16 @@
   "name": "foliokit",
   "compatibility_date": "2026-04-27",
   "compatibility_flags": ["nodejs_compat"],
-  "main": "@tanstack/react-start/server-entry"
+  "main": "@tanstack/react-start/server-entry",
+  // The Layerwise app requires a D1 binding named DB to recognize this project.
+  // The app doesn't read or write it; the local database_id is for preview only.
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "layerwise-app-db",
+      "database_id": "local"
+    }
+  ]
   // Foliokit has no database, storage, email, or secrets: every PDF is
   // processed in the visitor's browser. The Worker only serves pages.
 }
